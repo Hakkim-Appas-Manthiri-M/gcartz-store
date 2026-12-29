@@ -1,0 +1,733 @@
+const mongoose = require("mongoose");
+const Game = require("../models/Game");
+const {
+  slugify,
+  normalizeAddOns,
+  decorateGame,
+  buildExtrasList,
+} = require("../utils/catalogHelpers");
+const { syncGameImagesToSeed } = require("../utils/syncSeedFile");
+
+/**
+ * Cleans a game payload coming from the admin form.
+ *  - strips database-managed fields
+ *  - builds a slug from the title when none is given
+ *  - works out the discount from the two prices
+ *  - marks the game as "waiting for artwork" when it has no image
+ */
+function normalizeGameBody(input = {}, { isCreate = false } = {}) {
+  const body = { ...input };
+
+  ["_id", "id", "__v", "createdAt", "updatedAt"].forEach((key) => {
+    delete body[key];
+  });
+
+  if (body.title !== undefined && !String(body.slug || "").trim()) {
+    body.slug = slugify(body.title);
+  } else if (body.slug !== undefined) {
+    body.slug = slugify(body.slug);
+  }
+
+  const price = Number(body.price);
+  const originalPrice = Number(body.originalPrice);
+
+  if (Number.isFinite(price) && Number.isFinite(originalPrice)) {
+    body.discount =
+      originalPrice > price && originalPrice > 0
+        ? Math.round((1 - price / originalPrice) * 100)
+        : 0;
+  }
+
+  if (isCreate || body.image !== undefined) {
+    body.artworkPending = !String(body.image || "").trim();
+  }
+
+  return body;
+}
+
+function sendDuplicateSlug(res) {
+  return res.status(409).json({
+    success: false,
+    message: "A game with this slug already exists. Choose another slug.",
+  });
+}
+
+async function createGame(req, res, next) {
+  try {
+    const game = await Game.create(
+      normalizeGameBody(req.body, { isCreate: true })
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Game created successfully",
+      game,
+    });
+  } catch (error) {
+    if (error.code === 11000) return sendDuplicateSlug(res);
+
+    next(error);
+  }
+}
+
+
+/**
+ * GET /api/games/discover
+ *
+ * One request that powers every Epic-style section on the home page:
+ * deals, free games, coming soon, top lists, demos, add-ons ...
+ */
+async function getDiscoverSections(req, res, next) {
+  try {
+    // Heavy, details-only fields are not needed for store cards
+    const select = "-systemRequirements -achievements";
+
+    const released = {
+      contentType: { $nin: ["Demo", "Add-On"] },
+      comingSoon: { $ne: true },
+    };
+
+    const find = (filter, sort, limit) =>
+      Game.find(filter).select(select).sort(sort).limit(limit).lean();
+
+    const [
+      dealsFlagged,
+      dealsByDiscount,
+      freeNow,
+      spotlight,
+      upcoming,
+      newReleases,
+      topSellers,
+      topPlayerRated,
+      topFreeToPlay,
+      firstRun,
+      addOnSources,
+      mostPlayed,
+      topDemos,
+      biggestDiscounts,
+      mostPopular,
+      recentlyUpdated,
+    ] = await Promise.all([
+      find({ ...released, dealOfTheWeek: true }, { discount: -1 }, 2),
+      find({ ...released, price: { $gt: 0 } }, { discount: -1 }, 2),
+      Game.findOne({ freeNow: true }).select(select).sort({ playerCount: -1 }).lean(),
+      find({ spotlight: true }, { wishlistCount: -1, salesCount: -1 }, 3),
+      find({ comingSoon: true }, { wishlistCount: -1 }, 10),
+      find(released, { releaseDate: -1 }, 5),
+      find({ ...released, price: { $gt: 0 } }, { salesCount: -1 }, 5),
+      find({ ...released, rating: { $gt: 0 } }, { rating: -1, salesCount: -1 }, 5),
+      find({ ...released, price: 0, freeNow: { $ne: true } }, { playerCount: -1 }, 5),
+      find({ firstRun: true }, { wishlistCount: -1, salesCount: -1 }, 10),
+      find({ ...released, "addOns.0": { $exists: true } }, { salesCount: -1 }, 6),
+      find({ ...released, freeNow: { $ne: true } }, { playerCount: -1 }, 5),
+      find({ comingSoon: { $ne: true }, "demo.available": true }, { playerCount: -1 }, 5),
+      find({ ...released, price: { $gt: 0 } }, { discount: -1, salesCount: -1 }, 5),
+      find({ ...released, price: { $gt: 0 } }, { salesCount: -1 }, 10),
+      find(released, { lastPatchedAt: -1 }, 10),
+    ]);
+
+    // Deals of the week: flagged games first, then biggest discounts
+    const dealIds = new Set(dealsFlagged.map((game) => String(game._id)));
+    const dealsOfTheWeek = [
+      ...dealsFlagged,
+      ...dealsByDiscount.filter((game) => !dealIds.has(String(game._id))),
+    ].slice(0, 2);
+
+    // Coming soon: top 5 by wishlists are "Top Upcoming Wishlisted",
+    // the remainder are the plain "Coming Soon" list.
+    const topUpcomingWishlisted = upcoming.slice(0, 5);
+    const comingSoon = upcoming.slice(5, 10);
+
+    // Top add-ons: flatten the best-selling games' add-ons
+    const topAddOns = addOnSources
+      .flatMap((game) =>
+        normalizeAddOns(game).map((addOn) => ({
+          ...addOn,
+          parentId: game._id,
+          parentSlug: game.slug,
+          parentTitle: game.title,
+          parentImage: game.portraitImage || game.image,
+        }))
+      )
+      .slice(0, 5);
+
+    res.status(200).json({
+      success: true,
+      sections: {
+        dealsOfTheWeek,
+        freeNow,
+        spotlight,
+        comingSoon,
+        topUpcomingWishlisted,
+        topNewReleases: newReleases,
+        topSellers,
+        topPlayerRated,
+        topFreeToPlay,
+        firstRun,
+        topAddOns,
+        mostPlayed,
+        topDemos,
+        biggestDiscounts,
+        mostPopular,
+        recentlyUpdated,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getGames(req, res, next) {
+  try {
+    const {
+      search,
+      genre,
+      featured,
+      trending,
+      newRelease,
+      sort = "newest",
+    } = req.query;
+
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(
+      Math.max(Number.parseInt(req.query.limit, 10) || 20, 1),
+      50
+    );
+
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+
+    if (search?.trim()) {
+      const searchTerm = search.trim();
+
+      filter.$or = [
+        {
+          title: {
+            $regex: searchTerm,
+            $options: "i",
+          },
+        },
+        {
+          genre: {
+            $regex: searchTerm,
+            $options: "i",
+          },
+        },
+        {
+          developer: {
+            $regex: searchTerm,
+            $options: "i",
+          },
+        },
+        {
+          publisher: {
+            $regex: searchTerm,
+            $options: "i",
+          },
+        },
+      ];
+    }
+
+    if (genre?.trim()) {
+      filter.genre = {
+        $regex: `^${genre.trim()}$`,
+        $options: "i",
+      };
+    }
+
+    if (featured === "true") {
+      filter.featured = true;
+    }
+
+    if (trending === "true") {
+      filter.trending = true;
+    }
+
+    if (newRelease === "true") {
+      filter.newRelease = true;
+    }
+
+    let sortOption = { createdAt: -1, _id: -1 };
+
+    switch (sort) {
+      case "oldest":
+        sortOption = { createdAt: 1, _id: 1 };
+        break;
+
+      case "price-low":
+        sortOption = { price: 1, _id: 1 };
+        break;
+
+      case "price-high":
+        sortOption = { price: -1, _id: -1 };
+        break;
+
+      case "rating":
+        sortOption = { rating: -1, _id: -1 };
+        break;
+
+      default:
+        sortOption = { createdAt: -1, _id: -1 };
+    }
+
+    const [games, totalGames] = await Promise.all([
+      Game.find(filter)
+        .sort(sortOption)
+        .skip(skip)
+        .limit(limit),
+
+      Game.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(totalGames / limit);
+
+    res.status(200).json({
+      success: true,
+      count: games.length,
+      pagination: {
+        page,
+        limit,
+        totalGames,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+      games,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getGameById(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    let game = null;
+
+    // First try MongoDB ObjectId
+    if (mongoose.isValidObjectId(id)) {
+      game = await Game.findById(id);
+    }
+
+    // If not found, try the game slug
+    if (!game) {
+      game = await Game.findOne({ slug: id });
+    }
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      game: decorateGame(game),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/* ============================================================
+   DEDICATED STORE COLLECTION & DETAIL ENDPOINTS
+   ============================================================ */
+
+/**
+ * GET /api/games/free-games
+ * Powers the Epic-style /free-games page.
+ */
+async function getFreeGamesPage(req, res, next) {
+  try {
+    const select = "-systemRequirements -achievements";
+    const allGames = await Game.find({}).select(select).lean();
+
+    // All data comes purely from MongoDB (no static/virtual fallback records)
+    const freeNow =
+      allGames
+        .filter((game) => game.freeNow)
+        .sort((a, b) => (b.playerCount || 0) - (a.playerCount || 0))[0] || null;
+    const f2p = allGames.filter(
+      (game) =>
+        !game.comingSoon &&
+        !game.freeNow &&
+        Number(game.price) === 0 &&
+        !["Demo", "Add-On"].includes(game.contentType)
+    );
+
+    const spotlight = ["genshin-impact", "silver-palace"]
+      .map((slug) => f2p.find((g) => g.slug === slug))
+      .filter(Boolean);
+
+    const topFreeToPlay = [...f2p].sort(
+      (a, b) => (b.playerCount || 0) - (a.playerCount || 0)
+    );
+
+    const topSellingF2P = [...f2p]
+      .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
+      .slice(0, 6);
+
+    const mostPopularF2P = [...f2p]
+      .sort(
+        (a, b) =>
+          (b.rating || 0) * 10000 +
+          (b.wishlistCount || 0) -
+          ((a.rating || 0) * 10000 + (a.wishlistCount || 0))
+      )
+      .slice(0, 6);
+
+    const mostPlayedF2P = [...f2p]
+      .sort((a, b) => (b.playerCount || 0) - (a.playerCount || 0))
+      .slice(0, 6);
+
+    const topDemos = allGames
+      .filter((game) => game.demo?.available)
+      .sort((a, b) => (b.playerCount || 0) - (a.playerCount || 0));
+
+    const extras = buildExtrasList(allGames);
+
+    res.status(200).json({
+      success: true,
+      freeNow,
+      spotlight: spotlight.length > 0 ? spotlight : topFreeToPlay.slice(0, 2),
+      topFreeToPlay,
+      extras,
+      topDemos,
+      topSellingF2P,
+      mostPopularF2P,
+      mostPlayedF2P,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/top-free-to-play?sort=popular|selling|played
+ */
+async function getTopFreeToPlay(req, res, next) {
+  try {
+    const { sort = "played" } = req.query;
+    const select = "-systemRequirements -achievements";
+
+    let sortOption = { playerCount: -1, rating: -1 };
+    if (sort === "selling") sortOption = { salesCount: -1, playerCount: -1 };
+    if (sort === "popular") {
+      sortOption = { rating: -1, wishlistCount: -1, playerCount: -1 };
+    }
+
+    const games = await Game.find({
+      comingSoon: { $ne: true },
+      freeNow: { $ne: true },
+      price: 0,
+      contentType: { $nin: ["Demo", "Add-On"] },
+    })
+      .select(select)
+      .sort(sortOption)
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      sort,
+      games,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/extras
+ * Returns free Holiday Sale add-ons / perks across the catalog.
+ */
+async function getExtrasPage(req, res, next) {
+  try {
+    const select = "-systemRequirements -achievements";
+    const allGames = await Game.find({}).select(select).lean();
+    const extras = buildExtrasList(allGames);
+
+    res.status(200).json({
+      success: true,
+      extras,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/holiday-sale
+ * Powers the Epic-style /holiday-sale landing page.
+ */
+async function getHolidaySalePage(req, res, next) {
+  try {
+    const select = "-systemRequirements -achievements";
+    const discounted = await Game.find({
+      comingSoon: { $ne: true },
+      price: { $gt: 0 },
+      discount: { $gt: 0 },
+    })
+      .select(select)
+      .sort({ discount: -1, salesCount: -1 })
+      .lean();
+
+    const featured = [...discounted]
+      .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
+      .slice(0, 4);
+
+    const newReleasesOnSale = discounted
+      .filter((game) => game.newRelease)
+      .concat(
+        [...discounted]
+          .sort(
+            (a, b) =>
+              new Date(b.releaseDate || 0).getTime() -
+              new Date(a.releaseDate || 0).getTime()
+          )
+      )
+      .filter(
+        (game, index, list) =>
+          list.findIndex((item) => String(item._id) === String(game._id)) === index
+      )
+      .slice(0, 10);
+
+    const friendKeywords = ["multiplayer", "co-op", "online", "social", "party"];
+    const bestWithFriends = discounted
+      .filter((game) => {
+        const text = [game.genre, ...(game.features || [])]
+          .join(" ")
+          .toLowerCase();
+        return friendKeywords.some((kw) => text.includes(kw));
+      })
+      .concat(discounted)
+      .filter(
+        (game, index, list) =>
+          list.findIndex((item) => String(item._id) === String(game._id)) === index
+      )
+      .slice(0, 10);
+
+    const bundles = discounted.map((game) => {
+      const decorated = decorateGame(game);
+      const ultimate = decorated.editions?.[decorated.editions.length - 1];
+      return {
+        ...game,
+        bundleEdition: ultimate || null,
+      };
+    });
+
+    const maxDiscount = discounted.reduce(
+      (max, game) => Math.max(max, Number(game.discount) || 0),
+      0
+    );
+
+    res.status(200).json({
+      success: true,
+      maxDiscount,
+      featured,
+      games: discounted,
+      newReleasesOnSale,
+      bestWithFriends,
+      bundles,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/:id/add-ons/:addOnSlug
+ * Individual DLC / Add-On / Extra detail page.
+ */
+async function getAddOnBySlug(req, res, next) {
+  try {
+    const { id, addOnSlug } = req.params;
+    let rawGame = null;
+
+    if (mongoose.isValidObjectId(id)) {
+      rawGame = await Game.findById(id).lean();
+    }
+    if (!rawGame) {
+      rawGame = await Game.findOne({ slug: id }).lean();
+    }
+
+    if (!rawGame) {
+      return res.status(404).json({
+        success: false,
+        message: "Parent game not found",
+      });
+    }
+
+    const game = decorateGame(rawGame);
+    const targetSlug = slugify(addOnSlug);
+
+    let addOn = game.addOns.find((item) => item.slug === targetSlug);
+
+    if (!addOn) {
+      const extras = buildExtrasList([rawGame]);
+      addOn = extras.find((item) => item.slug === targetSlug);
+    }
+
+    if (!addOn) {
+      return res.status(404).json({
+        success: false,
+        message: "Add-on not found",
+      });
+    }
+
+    const relatedAddOns = game.addOns.filter((item) => item.slug !== addOn.slug);
+
+    res.status(200).json({
+      success: true,
+      game,
+      addOn,
+      relatedAddOns,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/:id/editions/:editionSlug
+ * Individual Game Edition detail page.
+ */
+async function getEditionBySlug(req, res, next) {
+  try {
+    const { id, editionSlug } = req.params;
+    let rawGame = null;
+
+    if (mongoose.isValidObjectId(id)) {
+      rawGame = await Game.findById(id).lean();
+    }
+    if (!rawGame) {
+      rawGame = await Game.findOne({ slug: id }).lean();
+    }
+
+    if (!rawGame) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+
+    const game = decorateGame(rawGame);
+    const targetSlug = slugify(editionSlug);
+    const edition = game.editions.find((item) => item.slug === targetSlug);
+
+    if (!edition) {
+      return res.status(404).json({
+        success: false,
+        message: "Edition not found",
+      });
+    }
+
+    const otherEditions = game.editions.filter((item) => item.slug !== edition.slug);
+
+    res.status(200).json({
+      success: true,
+      game,
+      edition,
+      otherEditions,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function updateGame(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game ID",
+      });
+    }
+
+    const existingGame = await Game.findById(id).lean();
+    if (!existingGame) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+
+    const game = await Game.findByIdAndUpdate(
+      id,
+      normalizeGameBody(req.body),
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+
+    // Mirror updated image URLs into server/src/data/gameSeedData.js
+    const seedSync = syncGameImagesToSeed(existingGame.slug, req.body);
+
+    res.status(200).json({
+      success: true,
+      message: "Game updated successfully",
+      seedFileUpdated: seedSync.updated,
+      game,
+    });
+  } catch (error) {
+    if (error.code === 11000) return sendDuplicateSlug(res);
+
+    next(error);
+  }
+}
+
+async function deleteGame(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game ID",
+      });
+    }
+
+    const game = await Game.findByIdAndDelete(id);
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Game deleted successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = {
+  getDiscoverSections,
+  getFreeGamesPage,
+  getTopFreeToPlay,
+  getExtrasPage,
+  getHolidaySalePage,
+  getAddOnBySlug,
+  getEditionBySlug,
+  createGame,
+  getGames,
+  getGameById,
+  updateGame,
+  deleteGame,
+};

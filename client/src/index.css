@@ -1,0 +1,708 @@
+@import "tailwindcss";
+
+/* ============================================================
+   GCARTZ design tokens
+   Change the whole accent colour of the store from this block.
+   ============================================================ */
+@theme {
+  --color-brand-50: #eff7ff;
+  --color-brand-200: #bfe0ff;
+  --color-brand-300: #8fc9ff;
+  --color-brand-400: #52a9ff;
+  --color-brand-500: #1a8cff;
+  --color-brand-600: #0074e4;
+  --color-brand-900: #0a3d78;
+  --color-brand-950: #072447;
+
+  --color-gz-surface: #131317;
+  --color-gz-card: #1c1c21;
+  --color-gz-card-hover: #26262c;
+}
+
+
+:root {
+  font-family:
+    'Inter',
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+
+  color: #f8fafc;
+  background: #101014;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: #101014;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+
+  background:
+    radial-gradient(
+      circle at 75% -10%,
+      rgba(0,116,228, 0.08),
+      transparent 30rem
+    ),
+    #101014;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: rgba(0,116,228, 0.4);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid #1a8cff;
+  outline-offset: 3px;
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101014;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(0,116,228, 0.4);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(26,140,255, 0.7);
+}
+
+/* GCARTZ utility surfaces */
+
+.gz-grid {
+  background-image:
+    linear-gradient(
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px
+    );
+
+  background-size: 42px 42px;
+}
+
+.gz-display {
+  font-family:
+    'Space Grotesk',
+    'Inter',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+/* Matches the Library INSTALL button (bg-brand-600 hover:bg-brand-500 text-white) */
+.gz-btn-logo {
+  position: relative;
+  border: none;
+  background: #0074e4;
+  color: #ffffff;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.gz-btn-logo:hover:not(:disabled) {
+  background: #1a8cff;
+}
+
+.gz-btn-logo:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Matches the Library INSTALL button (bg-brand-600 text-white) */
+.gz-badge-discount {
+  border: none;
+  background: #0074e4;
+  color: #ffffff;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   GCARTZ page loader
+   ============================================================ */
+
+.gz-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  color: #ffffff;
+}
+
+.gz-loader.is-closing {
+  pointer-events: none;
+}
+
+.gz-loader-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.2%;
+  background: #0a0a0d;
+  transition: transform 0.8s cubic-bezier(0.77, 0, 0.18, 1);
+  will-change: transform;
+}
+
+.gz-loader-panel--top {
+  top: 0;
+}
+
+.gz-loader-panel--bottom {
+  bottom: 0;
+}
+
+.gz-loader.is-closing .gz-loader-panel--top {
+  transform: translateY(-101%);
+}
+
+.gz-loader.is-closing .gz-loader-panel--bottom {
+  transform: translateY(101%);
+}
+
+.gz-loader-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 0.4s ease,
+    transform 0.7s ease;
+}
+
+.gz-loader.is-closing .gz-loader-stage {
+  opacity: 0;
+  transform: scale(1.06);
+}
+
+/* Atmosphere */
+
+.gz-loader-glow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 720px;
+  height: 720px;
+  max-width: 140vw;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(0, 116, 228, 0.3),
+    rgba(0, 116, 228, 0) 62%
+  );
+  animation: gz-loader-pulse 3.2s ease-in-out infinite;
+}
+
+.gz-loader-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -12%;
+  height: 62%;
+  background-image:
+    linear-gradient(rgba(26, 140, 255, 0.75) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 140, 255, 0.75) 1px, transparent 1px);
+  background-size: 58px 58px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  animation: gz-loader-floor 1.15s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, #000 12%, transparent 90%);
+  mask-image: linear-gradient(to top, #000 12%, transparent 90%);
+}
+
+.gz-loader-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.gz-loader-scanbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 140px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(26, 140, 255, 0.09),
+    transparent
+  );
+  animation: gz-loader-scan 2.8s linear infinite;
+}
+
+.gz-loader-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 38%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
+}
+
+/* HUD */
+
+.gz-loader-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 0 solid rgba(255, 255, 255, 0.35);
+}
+
+.gz-loader-corner--tl {
+  top: 20px;
+  left: 20px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.gz-loader-corner--tr {
+  top: 20px;
+  right: 20px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.gz-loader-corner--bl {
+  bottom: 20px;
+  left: 20px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.gz-loader-corner--br {
+  bottom: 20px;
+  right: 20px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.gz-loader-hud {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: rgba(226, 232, 240, 0.7);
+}
+
+.gz-loader-hud--tl {
+  top: 30px;
+  left: 56px;
+}
+
+.gz-loader-hud--tr {
+  top: 30px;
+  right: 56px;
+}
+
+.gz-loader-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  width: min(560px, 86vw);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(203, 213, 225, 0.75);
+}
+
+/* Logo system */
+
+.gz-loader-orbit {
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(143, 201, 255, 0.3);
+  animation: gz-loader-spin 16s linear infinite;
+}
+
+.gz-loader-orbit--spin {
+  inset: 4px;
+  border: 1px solid transparent;
+  border-top-color: rgba(82, 169, 255, 0.85);
+  border-right-color: rgba(82, 169, 255, 0.2);
+  animation: gz-loader-spin 1.5s linear infinite;
+}
+
+.gz-loader-mark {
+  filter: drop-shadow(0 0 18px rgba(0, 116, 228, 0.65));
+  animation: gz-loader-float 2.6s ease-in-out infinite;
+}
+
+/* Wordmark */
+
+.gz-loader-word {
+  position: relative;
+  overflow: hidden;
+  padding: 0 0.1em 0 0.18em;
+}
+
+.gz-loader-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(16px) scale(0.92);
+  filter: blur(8px);
+  animation: gz-loader-letter 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.gz-loader-word::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(143, 201, 255, 0.1),
+    transparent
+  );
+  animation: gz-loader-shine 1.9s 0.9s ease-in-out infinite;
+}
+
+.gz-loader-tagline {
+  opacity: 0;
+  animation: gz-loader-fade 0.7s 0.8s ease-out forwards;
+}
+
+/* Segmented progress */
+
+.gz-loader-seg {
+  height: 10px;
+  flex: 1;
+  transform: skewX(-24deg);
+  background: rgba(255, 255, 255, 0.08);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.gz-loader-seg.is-on {
+  background: linear-gradient(to bottom, #52a9ff, #0074e4);
+  box-shadow: 0 0 10px rgba(26, 140, 255, 0.7);
+}
+
+.gz-loader-seg.is-head {
+  background: #ffffff;
+  box-shadow: 0 0 14px rgba(143, 201, 255, 0.95);
+}
+
+.gz-loader-caret {
+  margin-left: 2px;
+  color: #52a9ff;
+  animation: gz-loader-blink 0.9s steps(1) infinite;
+}
+
+/* Keyframes */
+
+@keyframes gz-loader-floor {
+  to {
+    background-position:
+      0 58px,
+      0 0;
+  }
+}
+
+@keyframes gz-loader-scan {
+  from {
+    transform: translateY(-160px);
+  }
+
+  to {
+    transform: translateY(105vh);
+  }
+}
+
+@keyframes gz-loader-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@keyframes gz-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gz-loader-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes gz-loader-letter {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes gz-loader-shine {
+  to {
+    left: 130%;
+  }
+}
+
+@keyframes gz-loader-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gz-loader-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .gz-loader-hud--tl {
+    left: 52px;
+  }
+
+  .gz-loader-hud--tr {
+    display: none;
+  }
+}
+
+
+/* ============================================================
+   Hero (Epic-style horizontal sliding spotlight)
+   ============================================================ */
+
+.gz-hero-slide-in-next {
+  animation: gz-hero-slide-in-from-right 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.gz-hero-slide-out-next {
+  animation: gz-hero-slide-out-to-left 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.gz-hero-slide-in-prev {
+  animation: gz-hero-slide-in-from-left 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.gz-hero-slide-out-prev {
+  animation: gz-hero-slide-out-to-right 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+/* Holds hidden for 0.3s after slide change, then slides in right-to-left */
+.gz-hero-logo-in {
+  animation: gz-hero-slide-rtl 0.52s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.gz-hero-copy-in {
+  animation: gz-hero-slide-rtl-soft 0.48s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.gz-hero-actions-in {
+  animation: gz-hero-fade-up 0.46s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.gz-hero-fill {
+  transform-origin: left center;
+  animation-name: gz-hero-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes gz-hero-slide-in-from-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gz-hero-slide-out-to-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes gz-hero-slide-in-from-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gz-hero-slide-out-to-right {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes gz-hero-slide-rtl {
+  from {
+    opacity: 0;
+    transform: translate3d(72px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gz-hero-slide-rtl-soft {
+  from {
+    opacity: 0;
+    transform: translate3d(34px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gz-hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 6px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gz-hero-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "ignore": [
+    "src/data/gameSeedData.js",
+    "node_modules/**"
+  ]
+}
