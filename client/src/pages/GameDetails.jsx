@@ -353,69 +353,147 @@ function DemoSection({ demo, gameTitle }) {
 }
 
 function AboutSection({ game }) {
+  const [expanded, setExpanded] = useState(false);
   const features = game.features || [];
+  const sections = Array.isArray(game.aboutSections)
+    ? game.aboutSections.filter((s) => s?.heading || s?.body)
+    : [];
+  const notice = game.includedNotice;
+  const hasLongContent =
+    sections.length > 2 ||
+    (sections.length === 0 && (game.description || "").length > 280);
 
   return (
     <section className="scroll-mt-24">
-      <SectionTitle title="About This Game" />
-
-      {game.subtitle && (
-        <p className="mb-3 !text-[12px] font-extrabold uppercase tracking-[0.18em] text-brand-400">
-          {game.subtitle}
-        </p>
+      {features.length > 0 && (
+        <div className="mb-8 flex flex-wrap gap-2">
+          {features.map((feature) => (
+            <span
+              key={feature}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gz-card px-3 py-2 !text-[12px] font-semibold text-slate-200 ring-1 ring-white/[0.06]"
+            >
+              <Check className="size-3.5 text-brand-400" strokeWidth={3} />
+              {feature}
+            </span>
+          ))}
+        </div>
       )}
 
-      <p className="max-w-3xl !text-[15px] leading-7 text-slate-300">
-        {game.description ||
-          "Discover a carefully crafted gaming experience built around exploration, action, and immersive worlds."}
-      </p>
-
-      {features.length > 0 && (
-        <div className="mt-6">
-          <p className="mb-3 !text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
-            Features
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {features.map((feature) => (
-              <span
-                key={feature}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gz-card px-3 py-2 !text-[12px] font-semibold text-slate-200 ring-1 ring-white/[0.06]"
-              >
-                <Check className="size-3.5 text-brand-400" strokeWidth={3} />
-                {feature}
-              </span>
-            ))}
-          </div>
+      {/* Highlighted Included Pack / Legacy Version Banner */}
+      {notice?.title && (
+        <div className="mb-8 rounded-r-xl border border-white/[0.08] border-l-4 border-l-[#26bbff] bg-white/[0.04] px-5 py-4">
+          <p className="!text-[14px] font-bold text-white">{notice.title}</p>
+          {notice.body && (
+            <p className="mt-1.5 !text-[13px] leading-6 text-slate-300">
+              {notice.body}
+            </p>
+          )}
         </div>
+      )}
+
+      {/* Expandable description with headings & Show more / Show less */}
+      <div className="relative max-w-3xl">
+        <div
+          className={[
+            "overflow-hidden transition-all duration-300",
+            !expanded && hasLongContent ? "max-h-[290px]" : "max-h-[4000px]",
+          ].join(" ")}
+        >
+          {sections.length > 0 ? (
+            <div className="space-y-6">
+              {sections.map((section, idx) => (
+                <div key={`${section.heading}-${idx}`}>
+                  {section.heading && (
+                    <h2 className="gz-display mb-2 text-[19px] font-bold text-white">
+                      {section.heading}
+                    </h2>
+                  )}
+                  {section.body && (
+                    <p className="!text-[14.5px] leading-7 text-slate-300">
+                      {section.body}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <SectionTitle title="About This Game" />
+
+              {game.subtitle && (
+                <p className="mb-3 !text-[12px] font-extrabold uppercase tracking-[0.18em] text-brand-400">
+                  {game.subtitle}
+                </p>
+              )}
+
+              <p className="!text-[15px] leading-7 text-slate-300">
+                {game.description ||
+                  "Discover a carefully crafted gaming experience built around exploration, action, and immersive worlds."}
+              </p>
+            </>
+          )}
+        </div>
+
+        {!expanded && hasLongContent && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101014] via-[#101014]/80 to-transparent"
+          />
+        )}
+      </div>
+
+      {hasLongContent && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-4 inline-flex items-center gap-1.5 !text-[14px] font-semibold text-[#26bbff] transition hover:text-[#66d1ff]"
+        >
+          {expanded ? "Show less" : "Show more"}
+          <ChevronDown
+            className={[
+              "size-4 transition-transform duration-200",
+              expanded ? "rotate-180" : "",
+            ].join(" ")}
+          />
+        </button>
       )}
     </section>
   );
 }
 
-function AchievementsSection({ achievements = [] }) {
-  const [expanded, setExpanded] = useState(false);
-
+function AchievementsSection({ achievements = [], gameSlug }) {
   const totalPoints = achievements.reduce(
     (sum, item) => sum + (Number(item.points) || 0),
     0,
   );
 
-  const visible = expanded
-    ? achievements
-    : achievements.slice(0, ACHIEVEMENTS_PREVIEW);
+  const visible = achievements.slice(0, ACHIEVEMENTS_PREVIEW);
 
   return (
     <section id="achievements" className="scroll-mt-24">
-      <SectionTitle
-        title="Achievements"
-        icon={Trophy}
-        meta={
-          achievements.length > 0
-            ? `${achievements.length} achievements · ${totalPoints} XP`
-            : undefined
-        }
-      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Trophy className="size-5 text-brand-400" />
+          <h2 className="gz-display text-xl font-bold tracking-tight text-white sm:text-2xl">
+            Available Achievements
+          </h2>
+          {achievements.length > 0 && (
+            <span className="!text-[12px] font-semibold text-slate-400">
+              {achievements.length} · {totalPoints} XP
+            </span>
+          )}
+        </div>
+
+        {achievements.length > 0 && gameSlug && (
+          <Link
+            to={`/games/${gameSlug}/achievements`}
+            className="inline-flex items-center gap-1 !text-[13px] font-semibold text-[#26bbff] transition hover:text-[#66d1ff]"
+          >
+            View all
+            <ChevronRight className="size-4" />
+          </Link>
+        )}
+      </div>
 
       {achievements.length === 0 ? (
         <div className="rounded-xl bg-gz-card p-6 !text-[14px] text-slate-400">
@@ -473,22 +551,14 @@ function AchievementsSection({ achievements = [] }) {
             })}
           </div>
 
-          {achievements.length > ACHIEVEMENTS_PREVIEW && (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 !text-[12px] font-bold text-slate-200 transition hover:border-white/40 hover:bg-white/[0.05]"
+          {achievements.length > ACHIEVEMENTS_PREVIEW && gameSlug && (
+            <Link
+              to={`/games/${gameSlug}/achievements`}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 !text-[12px] font-bold !text-slate-200 transition hover:border-white/40 hover:bg-white/[0.05]"
             >
-              {expanded
-                ? "Show fewer"
-                : `Show all ${achievements.length} achievements`}
-              <ChevronDown
-                className={[
-                  "size-4 transition-transform",
-                  expanded ? "rotate-180" : "",
-                ].join(" ")}
-              />
-            </button>
+              See all {achievements.length} achievements
+              <ChevronRight className="size-4" />
+            </Link>
           )}
         </>
       )}
@@ -712,8 +782,7 @@ function EditionsSection({
                         toast.success(
                           wishlisted
                             ? "Removed from wishlist"
-                            : "Added to wishlist",
-                          { icon: wishlisted ? "♡" : "♥" }
+                            : "Added to wishlist"
                         );
                       }}
                       aria-label={`Wishlist ${edition.name}`}
@@ -1344,9 +1413,7 @@ function GameDetails() {
 
     toggleWishlist(game);
 
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   const handleAddToCart = () => {
@@ -1370,8 +1437,18 @@ function GameDetails() {
 
   const purchasePanel = (
     <div className="space-y-4">
-      {/* Game logo */}
-      <GameLogo key={game.id} game={game} />
+      {/* Desktop: official game title logo. Mobile: wide cover image (no text logo) */}
+      <div className="hidden xl:block">
+        <GameLogo key={game.id} game={game} />
+      </div>
+
+      <div className="overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08] xl:hidden">
+        <img
+          src={mediaData?.trailerThumbnail || game.image}
+          alt={game.title}
+          className="aspect-video w-full object-cover"
+        />
+      </div>
 
       <AgeRatingCard rating={game.ageRating} />
 
@@ -1606,49 +1683,31 @@ function GameDetails() {
           </div>
 
           <nav className="mt-6 flex flex-wrap gap-6 border-b border-white/[0.08] pb-3 !text-[14px] font-medium">
-            <a
-              href="#top"
+            <Link
+              to={`/games/${game.slug || game.id}`}
               className="-mb-[13px] border-b-2 border-[#26bbff] pb-3 text-white"
             >
               Overview
-            </a>
-            {game.editions?.length > 0 && (
-              <a
-                href="#editions"
-                className="text-slate-400 transition hover:text-white"
-              >
-                Editions
-              </a>
-            )}
-            <a
-              href="#add-ons"
+            </Link>
+            <Link
+              to={`/games/${game.slug || game.id}/achievements`}
               className="text-slate-400 transition hover:text-white"
             >
-              Add-Ons
-            </a>
-            <a
-              href="#reviews"
-              className="text-slate-400 transition hover:text-white"
-            >
-              Reviews
-            </a>
-            <a
-              href="#system-requirements"
-              className="text-slate-400 transition hover:text-white"
-            >
-              System Requirements
-            </a>
+              Achievements
+            </Link>
           </nav>
         </header>
 
         <div className="mt-8 grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,1fr)_370px]">
           {/* =================================================
               MEDIA CAROUSEL
+              Mobile: sits under purchase panel + metadata (Epic style)
+              Desktop: top-left column
           ================================================= */}
-          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+          <div className="order-2 min-w-0 xl:order-none xl:col-start-1 xl:row-start-1">
             <div className="relative overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08] shadow-2xl shadow-black/40">
               {isTrailerActive && hasTrailer ? (
-                <div className="relative aspect-video w-full bg-black">
+                <div className="group/video relative aspect-video w-full bg-black">
                   {trailerType === "youtube" && youtubeVideoId ? (
                     <>
                       <div
@@ -1661,7 +1720,12 @@ function GameDetails() {
                         onClick={toggleVideo}
                         disabled={!youtubeReady}
                         aria-label={isPlaying ? "Pause trailer" : "Play trailer"}
-                        className="absolute left-1/2 top-1/2 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white shadow-2xl shadow-black/30 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-brand-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={[
+                          "absolute left-1/2 top-1/2 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white shadow-2xl shadow-black/30 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-brand-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60",
+                          isPlaying
+                            ? "pointer-events-none opacity-0 group-hover/video:pointer-events-auto group-hover/video:opacity-100"
+                            : "opacity-100",
+                        ].join(" ")}
                       >
                         {isPlaying ? (
                           <Pause className="size-5 fill-current" />
@@ -1676,7 +1740,7 @@ function GameDetails() {
                         ref={videoRef}
                         key={trailerUrl}
                         src={trailerUrl}
-                        poster={game.image}
+                        poster={mediaData?.trailerThumbnail || game.image}
                         playsInline
                         controls
                         onPlay={() => setIsPlaying(true)}
@@ -1685,18 +1749,16 @@ function GameDetails() {
                         className="h-full w-full object-cover"
                       />
 
-                      <button
-                        type="button"
-                        onClick={toggleVideo}
-                        aria-label={isPlaying ? "Pause trailer" : "Play trailer"}
-                        className="absolute left-1/2 top-1/2 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white shadow-2xl shadow-black/30 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-brand-600 active:scale-95"
-                      >
-                        {isPlaying ? (
-                          <Pause className="size-5 fill-current" />
-                        ) : (
+                      {!isPlaying && (
+                        <button
+                          type="button"
+                          onClick={toggleVideo}
+                          aria-label="Play trailer"
+                          className="absolute left-1/2 top-1/2 z-20 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white shadow-2xl shadow-black/30 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-brand-600 active:scale-95"
+                        >
                           <Play className="ml-0.5 size-5 fill-current" />
-                        )}
-                      </button>
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -1712,10 +1774,12 @@ function GameDetails() {
                 />
               )}
 
-              {/* Label */}
-              <div className="pointer-events-none absolute left-3 top-3 z-30 rounded-md bg-black/60 px-2.5 py-1.5 !text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur-md">
-                {isTrailerActive && hasTrailer ? "Official Trailer" : "Screenshot"}
-              </div>
+              {/* Label (hidden while trailer is actively playing) */}
+              {!(isTrailerActive && hasTrailer && isPlaying) && (
+                <div className="pointer-events-none absolute left-3 top-3 z-30 rounded-md bg-black/60 px-2.5 py-1.5 !text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur-md">
+                  {isTrailerActive && hasTrailer ? "Official Trailer" : "Screenshot"}
+                </div>
+              )}
 
               {/* Arrows */}
               {mediaCount > 1 && (
@@ -1746,11 +1810,22 @@ function GameDetails() {
               </div>
             </div>
 
-            {/* Thumbnails */}
-            <div className="relative mt-5 sm:mt-6">
+            {/* Thumbnails (arrows sit outside the strip; padding prevents ring clipping) */}
+            <div className="mt-4 flex items-center gap-2.5 sm:mt-5">
+              {mediaCount > 4 && (
+                <button
+                  type="button"
+                  onClick={() => scrollThumbnails(-1)}
+                  aria-label="Scroll thumbnails left"
+                  className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+              )}
+
               <div
                 ref={thumbnailContainerRef}
-                className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex min-w-0 flex-1 gap-2.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {/* Trailer */}
                 <button
@@ -1758,10 +1833,10 @@ function GameDetails() {
                   onClick={() => setActiveMedia(0)}
                   aria-label="Show trailer"
                   className={[
-                    "group relative w-[120px] min-w-[120px] overflow-hidden rounded-lg sm:w-[148px] sm:min-w-[148px]",
+                    "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
                     "transition-all duration-200",
                     isTrailerActive
-                      ? "ring-2 ring-white"
+                      ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
                       : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
                   ].join(" ")}
                 >
@@ -1793,10 +1868,10 @@ function GameDetails() {
                       onClick={() => setActiveMedia(mediaIndex)}
                       aria-label={`Show screenshot ${index + 1}`}
                       className={[
-                        "group relative w-[120px] min-w-[120px] overflow-hidden rounded-lg sm:w-[148px] sm:min-w-[148px]",
+                        "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
                         "transition-all duration-200",
                         activeMedia === mediaIndex
-                          ? "ring-2 ring-white"
+                          ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
                           : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
                       ].join(" ")}
                     >
@@ -1812,69 +1887,65 @@ function GameDetails() {
               </div>
 
               {mediaCount > 4 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => scrollThumbnails(-1)}
-                    aria-label="Scroll thumbnails left"
-                    className="absolute left-1 top-1/2 z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition hover:bg-black lg:flex"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => scrollThumbnails(1)}
-                    aria-label="Scroll thumbnails right"
-                    className="absolute right-1 top-1/2 z-20 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition hover:bg-black lg:flex"
-                  >
-                    <ChevronRight className="size-4" />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => scrollThumbnails(1)}
+                  aria-label="Scroll thumbnails right"
+                  className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
               )}
             </div>
           </div>
 
           {/* =================================================
               PURCHASE PANEL
-              Mobile: directly under the carousel
-              Desktop: sticky right column
+              Mobile: first under Overview/Achievements tabs (no text logo)
+              Desktop: sticky right column ONLY through end of description
           ================================================= */}
-          <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+          <aside className="order-1 min-w-0 xl:order-none xl:col-start-2 xl:row-span-2 xl:row-start-1">
             <div className="xl:sticky xl:top-[88px]">{purchasePanel}</div>
           </aside>
 
           {/* =================================================
-              CONTENT
-              System requirements sit directly under the carousel.
+              DESCRIPTION (defines bottom boundary of sticky sidebar)
           ================================================= */}
-          <div className="min-w-0 space-y-14 xl:col-start-1 xl:row-start-2">
+          <div className="order-3 min-w-0 xl:order-none xl:col-start-1 xl:row-start-2">
             <AboutSection game={game} />
-
-            <EditionsSection
-              game={game}
-              editions={game.editions}
-              addToCart={addToCart}
-              isInCart={isInCart}
-              toggleWishlist={toggleWishlist}
-              isWishlisted={isWishlisted}
-              onGift={() => setGiftModalOpen(true)}
-            />
-
-            <AddOnsSection addOns={game.addOns} gameSlug={game.slug} />
-
-            <FollowUsBar />
-
-            <PlayerRatingsSection game={game} />
-
-            <CriticReviewsSection game={game} />
-
-            <SystemRequirements requirements={game.systemRequirements} />
-
-            <DemoSection demo={game.demo} gameTitle={game.title} />
-
-            <AchievementsSection achievements={game.achievements} />
           </div>
+        </div>
+
+        {/* =================================================
+            SECTIONS BELOW THE STICKY SIDEBAR
+        ================================================= */}
+        <div className="mt-14 min-w-0 space-y-14">
+          <AchievementsSection
+            achievements={game.achievements}
+            gameSlug={game.slug || game.id}
+          />
+
+          <EditionsSection
+            game={game}
+            editions={game.editions}
+            addToCart={addToCart}
+            isInCart={isInCart}
+            toggleWishlist={toggleWishlist}
+            isWishlisted={isWishlisted}
+            onGift={() => setGiftModalOpen(true)}
+          />
+
+          <AddOnsSection addOns={game.addOns} gameSlug={game.slug} />
+
+          <FollowUsBar />
+
+          <PlayerRatingsSection game={game} />
+
+          <CriticReviewsSection game={game} />
+
+          <SystemRequirements requirements={game.systemRequirements} />
+
+          <DemoSection demo={game.demo} gameTitle={game.title} />
         </div>
 
         <GiftModal

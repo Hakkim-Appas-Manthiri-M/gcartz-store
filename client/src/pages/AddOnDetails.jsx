@@ -1,8 +1,8 @@
 import {
   ArrowLeft,
+  Bookmark,
   Check,
   Gift,
-  Heart,
   Monitor,
   Package,
   Plus,
@@ -167,9 +167,7 @@ function AddOnDetails() {
 
   const handleWishlist = () => {
     toggleWishlist(cartItem);
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   const minimum = game.systemRequirements?.minimum;
@@ -487,7 +485,7 @@ function AddOnDetails() {
                 >
                   {wishlisted ? (
                     <>
-                      <Heart className="size-4 fill-[#26bbff] text-[#26bbff]" />
+                      <Bookmark className="size-4 fill-[#26bbff] text-[#26bbff]" />
                       In Wishlist
                     </>
                   ) : (

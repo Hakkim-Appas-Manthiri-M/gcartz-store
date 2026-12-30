@@ -125,9 +125,7 @@ function SalePortraitCard({ game, label, to }) {
     event.stopPropagation();
 
     toggleWishlist(storeItem);
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   return (
@@ -324,9 +322,7 @@ function HolidaySale() {
     const id = game._id || game.id;
     const saved = isWishlisted(id);
     toggleWishlist({ ...game, id });
-    toast.success(saved ? "Removed from wishlist" : "Added to wishlist", {
-      icon: saved ? "♡" : "♥",
-    });
+    toast.success(saved ? "Removed from wishlist" : "Added to wishlist");
   };
 
   return (

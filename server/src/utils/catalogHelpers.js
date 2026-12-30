@@ -24,6 +24,15 @@ function getWideImage(game) {
 function getDefaultAgeRating(game = {}) {
   if (game.ageRating?.code) return game.ageRating;
 
+  const slug = String(game.slug || "").toLowerCase();
+  if (slug === "gta-v-enhanced" || slug === "red-dead-redemption-2") {
+    return {
+      code: "18+",
+      label: "PEGI 18",
+      descriptors: "Online, Bad Language, Violence",
+    };
+  }
+
   const genre = String(game.genre || "").toLowerCase();
 
   if (genre.includes("horror") || genre.includes("survival horror")) {
@@ -1148,7 +1157,8 @@ const DEFAULT_GAME_LOGOS = {
   "red-dead-redemption-2": steamLogo(1174180),
   "forza-horizon-5": steamLogo(1551360),
   "gta-v-enhanced": steamLogo(3240220),
-  "marvels-spider-man-remastered": steamLogo(1817070),
+  "marvels-spider-man-remastered":
+    "https://cdn2.unrealengine.com/egs-marvelsspidermanremastered-insomniacgamesnixxessoftware-ic1-400x400-783ee335e810.png",
   "among-us": steamLogo(945360),
   "alien-isolation": steamLogo(214490),
   "resident-evil-requiem": steamLogo(3764200),
@@ -1212,15 +1222,60 @@ const DEFAULT_GAME_LOGOS = {
     "https://upload.wikimedia.org/wikipedia/commons/e/ee/Discord_Icon_%282021%29.svg",
 };
 
+const DEFAULT_INCLUDED_NOTICES = {
+  "gta-v-enhanced": {
+    title: "Grand Theft Auto V Enhanced (also includes Grand Theft Auto V Legacy)",
+    body: "This purchase includes both GTAV Enhanced and GTAV Legacy for PC (included for hardware that does not meet the minimum system requirements needed for the upgrades in GTAV Enhanced).",
+  },
+};
+
+const DEFAULT_ABOUT_SECTIONS = {
+  "gta-v-enhanced": [
+    {
+      heading: "Welcome to Los Santos",
+      body: "When a young street hustler, a retired bank robber, and an unpredictable outlaw find themselves entangled with dangerous elements of the underworld, the government, and the entertainment industry, they must pull off a series of daring heists to survive in a ruthless city. Existing PC players can migrate Story Mode progress and Online characters with a one-time transfer.",
+    },
+    {
+      heading: "Stunning Visuals",
+      body: "Enhanced levels of fidelity and performance with ray tracing features including ambient occlusion, global illumination, ray-traced shadows and reflections, plus support for AMD FSR1, FSR3, and NVIDIA DLSS 3.",
+    },
+    {
+      heading: "Faster Loading",
+      body: "Quicker access to the action as the world of Los Santos and Blaine County loads faster than ever by taking advantage of SSD and DirectStorage on supported PC hardware.",
+    },
+    {
+      heading: "Immersive Controls",
+      body: "Dynamic resistance via Adaptive Triggers on supported wireless controllers brings directional damage, weather effects, rough road surfaces, and explosions to life.",
+    },
+    {
+      heading: "3D Audio",
+      body: "Enhanced audio with support for Dolby Atmos and improved fidelity for speech, cinematics, and music so every supercar throttle and distant helicopter reads clearly.",
+    },
+    {
+      heading: "Grand Theft Auto Online",
+      body: "Experience an ever-evolving online universe for up to 30 players. Start with the Career Builder, run co-op Heists, race in Stunt events, or manage nightclubs, arcades, and businesses solo or with friends.",
+    },
+  ],
+};
+
 function decorateGame(raw) {
   if (!raw) return null;
 
   const game = typeof raw.toObject === "function" ? raw.toObject() : { ...raw };
+  const includedNotice = game.includedNotice?.title
+    ? game.includedNotice
+    : DEFAULT_INCLUDED_NOTICES[game.slug] || undefined;
+  const aboutSections =
+    Array.isArray(game.aboutSections) && game.aboutSections.length > 0
+      ? game.aboutSections
+      : DEFAULT_ABOUT_SECTIONS[game.slug] || [];
 
   return {
     ...game,
     logoImage: game.logoImage || DEFAULT_GAME_LOGOS[game.slug] || "",
     ageRating: getDefaultAgeRating(game),
+    includedNotice,
+    aboutSections,
     addOns: normalizeAddOns(game),
     editions: buildDefaultEditions(game),
   };

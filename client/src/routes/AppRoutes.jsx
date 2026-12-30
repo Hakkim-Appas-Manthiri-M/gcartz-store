@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "../layouts/AppShell";
 import Library from "../pages/Library";
 import Downloads from "../pages/Downloads";
+import GameAchievements from "../pages/GameAchievements";
 import GameDetails from "../pages/GameDetails";
 import Games from "../pages/Games";
 import Trending from "../pages/Trending";
@@ -73,6 +74,7 @@ function AppRoutes() {
 
         {/* Game Details */}
         <Route path="/games/:gameId" element={<GameDetails />} />
+        <Route path="/games/:gameId/achievements" element={<GameAchievements />} />
         <Route path="/games/:gameId/add-ons/:addOnSlug" element={<AddOnDetails />} />
         <Route path="/games/:gameId/editions/:editionSlug" element={<EditionDetails />} />
 

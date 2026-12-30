@@ -42,9 +42,7 @@ function GameCard({ game }) {
 
     toggleWishlist(game);
 
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   const handleCart = (event) => {

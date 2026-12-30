@@ -29,9 +29,9 @@ function FreeGamesSkeleton() {
         </div>
 
         {/* Free Now + Mystery Game */}
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i}>
+            <div key={i} className="w-[82vw] max-w-[340px] shrink-0 sm:w-auto sm:max-w-none">
               <div className="overflow-hidden rounded-xl bg-black/40">
                 <div className="aspect-video w-full bg-white/[0.05]" />
                 <div className="h-8 w-full bg-white/[0.08]" />
@@ -46,8 +46,8 @@ function FreeGamesSkeleton() {
         <div className="h-72 rounded-2xl bg-white/[0.04] sm:h-80" />
 
         {/* Extras 2x3 */}
-        <div className="grid gap-8 lg:grid-cols-[310px_minmax(0,1fr)] lg:items-center">
-          <div className="aspect-square rounded-2xl bg-white/[0.05]" />
+        <div className="grid gap-5 lg:grid-cols-[310px_minmax(0,1fr)] lg:items-stretch lg:gap-8">
+          <div className="h-24 rounded-2xl bg-white/[0.05] lg:h-full lg:min-h-[300px]" />
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 p-2">
@@ -105,10 +105,10 @@ function FreeToPlayCard({ game }) {
 
 function RankedF2PColumn({ title, sort, games = [] }) {
   return (
-    <div className="min-w-0 md:px-6 md:first:pl-0 md:last:pr-0">
+    <div className="w-[86vw] max-w-[400px] shrink-0 snap-start rounded-2xl bg-gz-card p-4 md:w-auto md:max-w-none md:shrink md:min-w-0 md:rounded-none md:bg-transparent md:p-0 md:px-6 md:first:pl-0 md:last:pr-0">
       <Link
         to={`/top-free-to-play?sort=${sort}`}
-        className="group mb-5 inline-flex items-center gap-1 text-white"
+        className="group mb-4 inline-flex items-center gap-1 text-white sm:mb-5"
       >
         <h2 className="gz-display text-[19px] font-bold tracking-tight sm:text-[21px]">
           {title}
@@ -128,7 +128,7 @@ function RankedF2PColumn({ title, sort, games = [] }) {
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
-                className="aspect-[3/4] h-[84px] w-[63px] shrink-0 rounded-lg bg-gz-card object-cover ring-1 ring-white/[0.08]"
+                className="aspect-[3/4] h-[88px] w-[66px] shrink-0 rounded-lg bg-gz-card object-cover ring-1 ring-white/[0.08]"
               />
 
               <div className="min-w-0 flex-1">
@@ -239,9 +239,12 @@ function FreeGames() {
         {/* =====================================================
             WEEKLY FREE NOW + MYSTERY GAME
         ===================================================== */}
-        <section className="grid gap-6 sm:grid-cols-2">
+        <section className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0">
           {freeNow && (
-            <Link to={getGamePath(freeNow)} className="group block min-w-0">
+            <Link
+              to={getGamePath(freeNow)}
+              className="group block w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:min-w-0"
+            >
               <div className="overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08]">
                 <div className="relative aspect-video w-full overflow-hidden">
                   <img
@@ -268,7 +271,7 @@ function FreeGames() {
             </Link>
           )}
 
-          <div className="min-w-0">
+          <div className="w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:min-w-0">
             <div className="group overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08]">
               <div className="relative aspect-video w-full overflow-hidden bg-[#0a0b24]">
                 <img
@@ -331,9 +334,9 @@ function FreeGames() {
               </button>
             </div>
 
-            <div className="grid gap-8 lg:grid-cols-[310px_minmax(0,1fr)] lg:items-center">
-              {/* Featured Extras card */}
-              <div className="relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-2xl border border-indigo-400/20 bg-gradient-to-b from-[#0b0d38] via-[#2b1478] to-[#1e3a8a] p-6 text-center shadow-2xl">
+            <div className="grid min-w-0 gap-5 lg:grid-cols-[310px_minmax(0,1fr)] lg:items-stretch lg:gap-8">
+              {/* Featured Extras card: compact horizontal banner on mobile, full-height portrait card on desktop */}
+              <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-indigo-400/20 bg-gradient-to-r from-[#0b0d38] via-[#2b1478] to-[#1e3a8a] px-5 py-5 shadow-2xl lg:h-full lg:min-h-[300px] lg:flex-col lg:justify-center lg:bg-gradient-to-b lg:p-6 lg:text-center">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 opacity-35"
@@ -345,62 +348,70 @@ function FreeGames() {
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#2563eb] via-[#60a5fa] to-[#dbeafe]/90 opacity-90"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#2563eb] via-[#60a5fa] to-[#dbeafe]/90 opacity-85 lg:h-20 lg:opacity-90"
                   style={{
                     clipPath:
                       "polygon(0 45%, 22% 30%, 50% 42%, 78% 28%, 100% 40%, 100% 100%, 0 100%)",
                   }}
                 />
 
-                <div className="relative z-10 flex flex-col items-center">
-                  <Sparkles className="mb-2 size-7 text-amber-300" />
-                  <h2 className="gz-display text-4xl font-black uppercase leading-[0.95] text-white drop-shadow-[0_4px_0_rgba(30,27,75,0.95)]">
+                <div className="relative z-10 flex items-center gap-3 lg:flex-col lg:gap-0">
+                  <Sparkles className="size-6 shrink-0 text-amber-300 lg:mb-2 lg:size-8" />
+                  <h2 className="gz-display text-[22px] font-black uppercase leading-[0.95] text-white drop-shadow-[0_4px_0_rgba(30,27,75,0.95)] lg:text-4xl">
                     <span className="bg-gradient-to-b from-amber-200 to-orange-400 bg-clip-text text-transparent">
                       GCARTZ
                     </span>
-                    <br />
+                    <span className="lg:hidden"> </span>
+                    <br className="hidden lg:block" />
                     <span className="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-transparent">
                       Extras
                     </span>
                   </h2>
-
-                  <Link
-                    to="/extras"
-                    className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-white px-7 !text-[14px] font-bold !text-slate-950 shadow-lg transition hover:bg-slate-100"
-                  >
-                    Claim Now
-                  </Link>
                 </div>
+
+                <Link
+                  to="/extras"
+                  className="relative z-10 inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-white px-5 !text-[13px] font-bold !text-slate-950 shadow-lg transition hover:bg-slate-100 lg:mt-7 lg:h-11 lg:px-7 lg:!text-[14px]"
+                >
+                  Claim Now
+                </Link>
               </div>
 
-              {/* 2x3 Extras list */}
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              {/* Mobile: 3 columns x 2 rows horizontal snap slider per page. sm+: 2x3 Extras grid */}
+              <div
+                key={`extras-page-${clampedExtrasPage}`}
+                className="-mx-4 grid min-w-0 snap-x snap-mandatory scroll-px-4 auto-cols-[80vw] grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-2 sm:grid-rows-none sm:gap-x-6 sm:gap-y-4 sm:overflow-visible sm:px-0 sm:pb-0"
+              >
                 {visibleExtras.map((item) => (
                   <Link
                     key={`${item.parentSlug}-${item.slug}`}
                     to={`/games/${item.parentSlug}/add-ons/${item.slug}`}
-                    className="group flex items-center gap-4 rounded-xl p-2 transition hover:bg-white/[0.06]"
+                    className="group flex min-w-0 max-w-[330px] snap-start items-center gap-3.5 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/[0.07] transition hover:bg-white/[0.07] sm:max-w-none sm:gap-4 sm:rounded-xl sm:bg-transparent sm:p-2 sm:ring-0 sm:hover:bg-white/[0.06]"
                   >
                     <img
                       src={item.parentImage || item.image}
                       alt={item.name}
                       loading="lazy"
-                      className="size-[74px] shrink-0 rounded-xl bg-gz-card object-cover ring-1 ring-white/[0.08] transition group-hover:ring-white/25"
+                      className="size-[64px] shrink-0 rounded-xl bg-gz-card object-cover ring-1 ring-white/[0.08] transition group-hover:ring-white/25 sm:size-[74px]"
                     />
 
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate !text-[15px] font-bold text-white transition-colors group-hover:text-brand-300">
+                      <h3 className="line-clamp-2 !text-[14px] font-bold leading-5 text-white transition-colors group-hover:text-brand-300 sm:truncate sm:line-clamp-none sm:!text-[15px]">
                         {item.name}
                       </h3>
 
-                      {item.firstRun && (
-                        <span className="mt-1 inline-flex items-center gap-1 rounded bg-white/[0.1] px-1.5 py-0.5 !text-[10px] font-semibold text-slate-200">
-                          <Crown className="size-3 text-amber-400" />
-                          First Run
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="!text-[12px] font-semibold text-slate-300 sm:!text-[13px] sm:font-normal">
+                          Free
                         </span>
-                      )}
 
-                      <p className="mt-1 !text-[13px] text-slate-300">Free</p>
+                        {item.firstRun && (
+                          <span className="inline-flex items-center gap-1 rounded bg-white/[0.1] px-1.5 py-0.5 !text-[10px] font-semibold text-slate-200">
+                            <Crown className="size-3 text-amber-400" />
+                            First Run
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </Link>
                 ))}
@@ -413,9 +424,12 @@ function FreeGames() {
             TWO FEATURED FREE-TO-PLAY SPOTLIGHTS
         ===================================================== */}
         {spotlight.length > 0 && (
-          <section className="grid gap-8 md:grid-cols-2">
+          <section className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0">
             {spotlight.map((game) => (
-              <article key={game._id} className="group flex flex-col">
+              <article
+                key={game._id}
+                className="group flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col md:w-auto md:max-w-none"
+              >
                 <Link
                   to={getGamePath(game)}
                   className="relative overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08]"
@@ -518,11 +532,12 @@ function FreeGames() {
 
         {/* =====================================================
             3-COLUMN RANKED FREE-TO-PLAY LISTS
+            (mobile: horizontal card slider matching Home ranked columns)
         ===================================================== */}
         {(topSellingF2P.length > 0 ||
           mostPopularF2P.length > 0 ||
           mostPlayedF2P.length > 0) && (
-          <section className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/[0.1]">
+          <section className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/[0.1] md:overflow-visible md:px-0 md:pb-0">
             <RankedF2PColumn
               title="Top Selling Free-to-Play"
               sort="selling"

@@ -1,7 +1,7 @@
 import {
+  Bookmark,
   CircleUserRound,
   Download,
-  Heart,
   Home,
   Library,
   Settings,
@@ -29,7 +29,7 @@ const navigationItems = [
   {
     label: "Wishlist",
     to: "/wishlist",
-    icon: Heart,
+    icon: Bookmark,
   },
   {
     label: "Profile",

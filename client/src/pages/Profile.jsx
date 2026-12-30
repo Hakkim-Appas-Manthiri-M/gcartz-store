@@ -1,7 +1,7 @@
 import {
+  Bookmark,
   CalendarDays,
   Library,
-  Heart,
   Mail,
   Package,
   Settings,
@@ -202,9 +202,9 @@ function Profile() {
               to="/wishlist"
               className="group rounded-xl border border-white/[0.06] bg-[#1c1c21] p-4 transition-all duration-200 hover:border-brand-500/20 hover:bg-white/[0.025]"
             >
-              <Heart
+              <Bookmark
                 size={17}
-                className="text-pink-400 transition-transform duration-200 group-hover:scale-110"
+                className="text-brand-400 transition-transform duration-200 group-hover:scale-110"
               />
 
               <p className="mt-3 text-xs font-semibold text-slate-200">

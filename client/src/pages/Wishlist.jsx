@@ -1,4 +1,4 @@
-import { Heart, Trash2 } from "lucide-react";
+import { Bookmark, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import GameGrid from "../components/games/GameGrid";
@@ -15,7 +15,7 @@ function Wishlist() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-400">
-                <Heart className="size-3" />
+                <Bookmark className="size-3" />
                 Your Collection
               </p>
 
@@ -88,7 +88,7 @@ function Wishlist() {
                 text-slate-600
               "
             >
-              <Heart className="size-5" />
+              <Bookmark className="size-5" />
             </div>
 
             <h2 className="gz-display text-[15px] font-bold text-slate-300">

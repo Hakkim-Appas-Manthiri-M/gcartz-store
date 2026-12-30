@@ -42,6 +42,8 @@ export const REQUIREMENT_FIELDS = [
 const emptyRequirements = () =>
   Object.fromEntries(REQUIREMENT_FIELDS.map((field) => [field.key, ""]));
 
+export const AGE_RATING_PRESETS = ["3+", "7+", "12+", "16+", "18+"];
+
 export const emptyForm = () => ({
   title: "",
   slug: "",
@@ -60,6 +62,10 @@ export const emptyForm = () => ({
   originalPrice: "",
   rating: "",
   reviews: "",
+
+  ageRating: { code: "", label: "", descriptors: "" },
+  includedNotice: { title: "", body: "" },
+  aboutSections: [],
 
   image: "",
   portraitImage: "",
@@ -90,6 +96,7 @@ export const emptyForm = () => ({
 
   achievements: [],
   addOns: [],
+  editions: [],
   demo: { available: false, name: "", description: "", url: "" },
 });
 
@@ -103,10 +110,29 @@ export const emptyAchievement = () => ({
 
 export const emptyAddOn = () => ({
   name: "",
+  slug: "",
   type: "DLC",
   description: "",
   price: "",
   originalPrice: "",
+  image: "",
+});
+
+export const emptyEdition = () => ({
+  name: "",
+  slug: "",
+  type: "Edition",
+  description: "",
+  price: "",
+  originalPrice: "",
+  image: "",
+  highlights: "",
+  isBaseGame: false,
+});
+
+export const emptyAboutSection = () => ({
+  heading: "",
+  body: "",
 });
 
 export function slugify(text = "") {
@@ -195,13 +221,69 @@ export function toPayload(form) {
     addOns: form.addOns
       .filter((item) => text(item.name))
       .map((item) => ({
+        slug: slugify(item.slug || item.name),
         name: text(item.name),
         type: text(item.type) || "DLC",
         description: text(item.description),
         price: num(item.price) ?? 0,
         originalPrice: num(item.originalPrice) ?? 0,
+        image: text(item.image),
+      })),
+
+    editions: form.editions
+      .filter((item) => text(item.name))
+      .map((item) => {
+        const price = num(item.price) ?? 0;
+        const originalPrice = num(item.originalPrice) ?? 0;
+        const discount =
+          originalPrice > price && originalPrice > 0
+            ? Math.round((1 - price / originalPrice) * 100)
+            : 0;
+        return {
+          slug: slugify(item.slug || item.name),
+          name: text(item.name),
+          type: text(item.type) || "Edition",
+          description: text(item.description),
+          price,
+          originalPrice,
+          discount,
+          image: text(item.image),
+          highlights: text(item.highlights)
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+          isBaseGame: Boolean(item.isBaseGame),
+        };
+      }),
+
+    aboutSections: form.aboutSections
+      .filter((item) => text(item.heading) || text(item.body))
+      .map((item) => ({
+        heading: text(item.heading),
+        body: text(item.body),
       })),
   };
+
+  if (text(form.ageRating.code) || text(form.ageRating.label) || text(form.ageRating.descriptors)) {
+    const rawCode = text(form.ageRating.code) || "16+";
+    const normalizedCode = rawCode.endsWith("+") ? rawCode : `${rawCode}+`;
+    payload.ageRating = {
+      code: normalizedCode,
+      label:
+        text(form.ageRating.label) ||
+        `PEGI ${normalizedCode.replace(/\D/g, "") || "16"}`,
+      descriptors: text(form.ageRating.descriptors),
+    };
+  }
+
+  if (text(form.includedNotice.title) || text(form.includedNotice.body)) {
+    payload.includedNotice = {
+      title: text(form.includedNotice.title),
+      body: text(form.includedNotice.body),
+    };
+  } else {
+    payload.includedNotice = { title: "", body: "" };
+  }
 
   // An empty string isn't a valid date for the API, so leave it out
   if (!payload.releaseDate) delete payload.releaseDate;
@@ -283,6 +365,22 @@ export function fromGame(game) {
     rating: game.rating || "",
     reviews: game.reviews || "",
 
+    ageRating: {
+      code: game.ageRating?.code || "",
+      label: game.ageRating?.label || "",
+      descriptors: game.ageRating?.descriptors || "",
+    },
+
+    includedNotice: {
+      title: game.includedNotice?.title || "",
+      body: game.includedNotice?.body || "",
+    },
+
+    aboutSections: (game.aboutSections || []).map((item) => ({
+      heading: item.heading || "",
+      body: item.body || "",
+    })),
+
     image: game.image || "",
     portraitImage: game.portraitImage || "",
     mobileImage: game.mobileImage || "",
@@ -323,10 +421,24 @@ export function fromGame(game) {
 
     addOns: (game.addOns || []).map((item) => ({
       name: item.name || "",
+      slug: item.slug || "",
       type: item.type || "DLC",
       description: item.description || "",
-      price: item.price || "",
-      originalPrice: item.originalPrice || "",
+      price: item.price ?? "",
+      originalPrice: item.originalPrice ?? "",
+      image: item.image || "",
+    })),
+
+    editions: (game.editions || []).map((item) => ({
+      name: item.name || "",
+      slug: item.slug || "",
+      type: item.type || "Edition",
+      description: item.description || "",
+      price: item.price ?? "",
+      originalPrice: item.originalPrice ?? "",
+      image: item.image || "",
+      highlights: (item.highlights || []).join("\n"),
+      isBaseGame: Boolean(item.isBaseGame),
     })),
 
     demo: {

@@ -19,12 +19,15 @@ import {
 } from "../../services/gameApi";
 import { makeCover } from "../../utils/coverFallback";
 import {
+  AGE_RATING_PRESETS,
   GENRES,
   PLATFORMS,
   REQUIREMENT_FIELDS,
   TIER_POINTS,
+  emptyAboutSection,
   emptyAchievement,
   emptyAddOn,
+  emptyEdition,
   emptyForm,
   fromGame,
   slugify,
@@ -568,6 +571,277 @@ function AdminGameForm() {
                 </div>
               </Section>
 
+              {/* Age Rating (PEGI) */}
+              <Section
+                title="Age rating (PEGI)"
+                description="Below 18+ displays a white & black badge. 18+ displays a red & black PEGI 18 badge."
+              >
+                <div className="grid gap-5 sm:grid-cols-3">
+                  <Field label="Age badge" hint="e.g. 7+, 12+, 16+, 18+">
+                    <select
+                      className={inputClass}
+                      value={form.ageRating.code}
+                      onChange={(e) => {
+                        const code = e.target.value;
+                        set("ageRating")({
+                          ...form.ageRating,
+                          code,
+                          label: code
+                            ? `PEGI ${code.replace(/\D/g, "")}`
+                            : "",
+                        });
+                      }}
+                    >
+                      <option value="">Auto (from genre)</option>
+                      {AGE_RATING_PRESETS.map((preset) => (
+                        <option key={preset} value={preset}>
+                          PEGI {preset.replace("+", "")} ({preset})
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Rating label" hint="e.g. PEGI 18">
+                    <input
+                      className={inputClass}
+                      value={form.ageRating.label}
+                      placeholder="PEGI 18"
+                      onChange={(e) =>
+                        set("ageRating")({ ...form.ageRating, label: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label="Content descriptors" hint="Comma-separated">
+                    <input
+                      className={inputClass}
+                      value={form.ageRating.descriptors}
+                      placeholder="Online, Bad Language, Violence"
+                      onChange={(e) =>
+                        set("ageRating")({
+                          ...form.ageRating,
+                          descriptors: e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              </Section>
+
+              {/* Included pack / legacy notice banner */}
+              <Section
+                title="Included pack / legacy notice"
+                description="Optional blue-highlighted banner shown above the description (e.g. GTA V Enhanced also includes GTA V Legacy)."
+              >
+                <div className="grid gap-5">
+                  <Field label="Banner heading">
+                    <input
+                      className={inputClass}
+                      value={form.includedNotice.title}
+                      placeholder="Grand Theft Auto V Enhanced (also includes Grand Theft Auto V Legacy)"
+                      onChange={(e) =>
+                        set("includedNotice")({
+                          ...form.includedNotice,
+                          title: e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field label="Banner details">
+                    <textarea
+                      className={textareaClass}
+                      rows={3}
+                      value={form.includedNotice.body}
+                      placeholder="This purchase includes both versions for PC..."
+                      onChange={(e) =>
+                        set("includedNotice")({
+                          ...form.includedNotice,
+                          body: e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              </Section>
+
+              {/* About sections */}
+              <Section
+                title="About sections (expandable)"
+                description="Optional heading + paragraph blocks shown inside the Show more / Show less description area."
+              >
+                <div className="space-y-4">
+                  {form.aboutSections.map((item, index) => (
+                    <div key={index} className="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+                      <div className="grid gap-4">
+                        <Field label="Heading">
+                          <input
+                            className={inputClass}
+                            value={item.heading}
+                            placeholder="Welcome to Los Santos"
+                            onChange={(e) =>
+                              updateListItem("aboutSections", index, { heading: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Paragraph">
+                          <textarea
+                            className={textareaClass}
+                            rows={3}
+                            value={item.body}
+                            onChange={(e) =>
+                              updateListItem("aboutSections", index, { body: e.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeListItem("aboutSections", index)}
+                        className="mt-3 inline-flex items-center gap-1.5 !text-[12px] font-semibold text-red-300 transition hover:text-red-200"
+                      >
+                        <Trash2 className="size-3.5" />
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+
+                  <AdminButton
+                    variant="outline"
+                    onClick={() => addListItem("aboutSections", emptyAboutSection())}
+                  >
+                    <Plus className="size-4" />
+                    Add description section
+                  </AdminButton>
+                </div>
+              </Section>
+
+              {/* Editions */}
+              <Section
+                title="Editions"
+                description="Manage Standard, Deluxe, Ultimate or Legacy editions with custom cover artwork."
+              >
+                <div className="space-y-4">
+                  {form.editions.map((item, index) => (
+                    <div key={index} className="rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+                      <div className="grid gap-4 sm:grid-cols-4">
+                        <Field label="Edition name" className="sm:col-span-2">
+                          <input
+                            className={inputClass}
+                            value={item.name}
+                            placeholder="Deluxe Edition"
+                            onChange={(e) =>
+                              updateListItem("editions", index, { name: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Type">
+                          <input
+                            className={inputClass}
+                            value={item.type}
+                            placeholder="Edition"
+                            onChange={(e) =>
+                              updateListItem("editions", index, { type: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Price (₹)">
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            className={inputClass}
+                            value={item.price}
+                            onChange={(e) =>
+                              updateListItem("editions", index, { price: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Cover image URL" className="sm:col-span-3">
+                          <input
+                            className={inputClass}
+                            value={item.image}
+                            placeholder="https://..."
+                            onChange={(e) =>
+                              updateListItem("editions", index, { image: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Original price (₹)">
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            className={inputClass}
+                            value={item.originalPrice}
+                            onChange={(e) =>
+                              updateListItem("editions", index, { originalPrice: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Description" className="sm:col-span-4">
+                          <textarea
+                            className={textareaClass}
+                            rows={2}
+                            value={item.description}
+                            onChange={(e) =>
+                              updateListItem("editions", index, { description: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Included highlights (one per line)" className="sm:col-span-4">
+                          <textarea
+                            className={textareaClass}
+                            rows={3}
+                            value={item.highlights}
+                            placeholder="Includes base game&#10;Bonus cosmetic pack"
+                            onChange={(e) =>
+                              updateListItem("editions", index, { highlights: e.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt=""
+                          className="mt-3 h-20 w-36 rounded-lg object-cover ring-1 ring-white/10"
+                        />
+                      )}
+
+                      <div className="mt-3 flex items-center justify-between gap-4">
+                        <label className="inline-flex cursor-pointer items-center gap-2 !text-[12px] font-semibold text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(item.isBaseGame)}
+                            onChange={(e) =>
+                              updateListItem("editions", index, { isBaseGame: e.target.checked })
+                            }
+                            className="size-4 accent-brand-500"
+                          />
+                          Base game edition
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => removeListItem("editions", index)}
+                          className="inline-flex items-center gap-1.5 !text-[12px] font-semibold text-red-300 transition hover:text-red-200"
+                        >
+                          <Trash2 className="size-3.5" />
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  <AdminButton
+                    variant="outline"
+                    onClick={() => addListItem("editions", emptyEdition())}
+                  >
+                    <Plus className="size-4" />
+                    Add edition
+                  </AdminButton>
+                </div>
+              </Section>
+
               {/* Add-ons */}
               <Section title="Add-ons" description="DLC, upgrades and extras shown on the game page.">
                 <div className="space-y-4">
@@ -583,13 +857,24 @@ function AdminGameForm() {
                         <Field label="Price (₹)">
                           <input type="number" min="0" step="any" className={inputClass} value={item.price} onChange={(e) => updateListItem("addOns", index, { price: e.target.value })} />
                         </Field>
-                        <Field label="Description" className="sm:col-span-3">
-                          <input className={inputClass} value={item.description} onChange={(e) => updateListItem("addOns", index, { description: e.target.value })} />
+                        <Field label="Cover image URL" className="sm:col-span-3">
+                          <input className={inputClass} value={item.image} placeholder="https://..." onChange={(e) => updateListItem("addOns", index, { image: e.target.value })} />
                         </Field>
                         <Field label="Original price (₹)">
                           <input type="number" min="0" step="any" className={inputClass} value={item.originalPrice} onChange={(e) => updateListItem("addOns", index, { originalPrice: e.target.value })} />
                         </Field>
+                        <Field label="Description" className="sm:col-span-4">
+                          <input className={inputClass} value={item.description} onChange={(e) => updateListItem("addOns", index, { description: e.target.value })} />
+                        </Field>
                       </div>
+
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt=""
+                          className="mt-3 size-16 rounded-lg object-cover ring-1 ring-white/10"
+                        />
+                      )}
 
                       <button type="button" onClick={() => removeListItem("addOns", index)} className="mt-3 inline-flex items-center gap-1.5 !text-[12px] font-semibold text-red-300 transition hover:text-red-200">
                         <Trash2 className="size-3.5" />

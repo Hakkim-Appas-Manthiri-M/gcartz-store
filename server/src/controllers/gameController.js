@@ -42,6 +42,19 @@ function normalizeGameBody(input = {}, { isCreate = false } = {}) {
     body.artworkPending = !String(body.image || "").trim();
   }
 
+  // Ensure newly added and updated games surface cleanly in Recently Updated
+  if (!body.lastPatchedAt) {
+    body.lastPatchedAt = new Date();
+  }
+
+  // Newly added paid (non-coming-soon) games automatically appear in New Releases
+  if (isCreate && !body.comingSoon && Number.isFinite(price) && price > 0) {
+    body.newRelease = true;
+    if (!body.releaseDate) {
+      body.releaseDate = new Date();
+    }
+  }
+
   return body;
 }
 
@@ -113,7 +126,7 @@ async function getDiscoverSections(req, res, next) {
       Game.findOne({ freeNow: true }).select(select).sort({ playerCount: -1 }).lean(),
       find({ spotlight: true }, { wishlistCount: -1, salesCount: -1 }, 3),
       find({ comingSoon: true }, { wishlistCount: -1 }, 10),
-      find(released, { releaseDate: -1 }, 5),
+      find(released, { newRelease: -1, releaseDate: -1, createdAt: -1 }, 5),
       find({ ...released, price: { $gt: 0 } }, { salesCount: -1 }, 5),
       find({ ...released, rating: { $gt: 0 } }, { rating: -1, salesCount: -1 }, 5),
       find({ ...released, price: 0, freeNow: { $ne: true } }, { playerCount: -1 }, 5),
@@ -123,7 +136,7 @@ async function getDiscoverSections(req, res, next) {
       find({ comingSoon: { $ne: true }, "demo.available": true }, { playerCount: -1 }, 5),
       find({ ...released, price: { $gt: 0 } }, { discount: -1, salesCount: -1 }, 5),
       find({ ...released, price: { $gt: 0 } }, { salesCount: -1 }, 10),
-      find(released, { lastPatchedAt: -1 }, 10),
+      find(released, { lastPatchedAt: -1, createdAt: -1 }, 10),
     ]);
 
     // Deals of the week: flagged games first, then biggest discounts

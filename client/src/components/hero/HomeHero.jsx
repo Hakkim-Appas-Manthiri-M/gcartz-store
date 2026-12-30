@@ -1,10 +1,4 @@
-import {
-  Bookmark,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Gift,
-} from "lucide-react";
+import { Bookmark, Check, Gift } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -14,6 +8,7 @@ import { getGames } from "../../services/gameApi";
 import { sendGameGift } from "../../services/giftApi";
 import GiftModal from "../common/GiftModal";
 import SlowLoadSpinner from "../common/SlowLoadSpinner";
+import MobileHeroCarousel from "./MobileHeroCarousel";
 
 const HERO_INTERVAL = 8000;
 
@@ -63,10 +58,9 @@ function HomeHero() {
   const [isPaused, setIsPaused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [giftModalOpen, setGiftModalOpen] = useState(false);
+  const [giftTarget, setGiftTarget] = useState(null);
   const [autoplay] = useState(() => !prefersReducedMotion());
 
-  const touchStartX = useRef(null);
   const prevTimerRef = useRef(null);
 
   const count = featuredGames.length;
@@ -151,8 +145,14 @@ function HomeHero() {
     if (count > 1) goToIndex((activeIndex + 1) % count, "next");
   };
 
-  const goPrevious = () => {
-    if (count > 1) goToIndex((activeIndex - 1 + count) % count, "prev");
+  const handleDesktopAutoAdvance = () => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(max-width: 767px)").matches
+    ) {
+      return;
+    }
+    goNext();
   };
 
   const handleWishlist = () => {
@@ -160,21 +160,7 @@ function HomeHero() {
 
     toggleWishlist(activeGame);
 
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
-  };
-
-  const handleTouchEnd = (event) => {
-    if (touchStartX.current === null) return;
-
-    const delta = event.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-
-    if (Math.abs(delta) < 50) return;
-
-    if (delta < 0) goNext();
-    else goPrevious();
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   /* ---------------------------------------------------------
@@ -184,9 +170,23 @@ function HomeHero() {
   if (loading) {
     return (
       <section className="pt-4">
-        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-10">
+        {/* Mobile skeleton */}
+        <div className="md:hidden">
+          <div className="flex gap-3 overflow-hidden px-4">
+            <div className="h-[430px] w-[84vw] max-w-[350px] shrink-0 animate-pulse rounded-[22px] bg-white/[0.06] sm:h-[465px]" />
+            <div className="h-[430px] w-[84vw] max-w-[350px] shrink-0 animate-pulse rounded-[22px] bg-white/[0.04] sm:h-[465px]" />
+          </div>
+          <div className="mt-3.5 flex justify-center gap-2">
+            <span className="h-1.5 w-8 animate-pulse rounded-full bg-white/[0.12]" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/[0.08]" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/[0.08]" />
+          </div>
+        </div>
+
+        {/* Desktop skeleton */}
+        <div className="mx-auto hidden w-full max-w-[1600px] px-4 sm:px-6 md:block lg:px-8 xl:px-10">
           <div className="relative grid gap-3 xl:grid-cols-[minmax(0,1fr)_224px] xl:gap-5">
-            <div className="h-[460px] animate-pulse rounded-2xl bg-white/[0.05] lg:h-[520px] xl:h-[560px]" />
+            <div className="h-[440px] animate-pulse rounded-2xl bg-white/[0.05] lg:h-[500px] xl:h-[560px]" />
             <div className="hidden flex-col gap-2.5 xl:flex">
               {Array.from({ length: 6 }).map((_, index) => (
                 <div
@@ -227,8 +227,20 @@ function HomeHero() {
 
   return (
     <section className="pt-4">
+      {/* =================================================
+          DEDICATED MOBILE HERO (< md)
+      ================================================= */}
+      <MobileHeroCarousel
+        games={featuredGames}
+        autoplay={autoplay}
+        onGift={(game) => setGiftTarget(game)}
+      />
+
+      {/* =================================================
+          DESKTOP & TABLET SPOTLIGHT (md+)
+      ================================================= */}
       <div
-        className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-10"
+        className="mx-auto hidden w-full max-w-[1600px] px-4 sm:px-6 md:block lg:px-8 xl:px-10"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onFocusCapture={() => setIsPaused(true)}
@@ -238,13 +250,7 @@ function HomeHero() {
           {/* =================================================
               MAIN SPOTLIGHT
           ================================================= */}
-          <div
-            className="relative overflow-hidden rounded-2xl bg-[#101014] md:h-[440px] lg:h-[500px] xl:h-[560px]"
-            onTouchStart={(event) => {
-              touchStartX.current = event.touches[0].clientX;
-            }}
-            onTouchEnd={handleTouchEnd}
-          >
+          <div className="relative h-[440px] overflow-hidden rounded-2xl bg-[#101014] lg:h-[500px] xl:h-[560px]">
             {/* Artwork sliding track: outgoing slide exits left (or right),
                 incoming slide glides in smoothly from the opposite side. */}
             <div className="relative h-[380px] overflow-hidden sm:h-[420px] md:absolute md:inset-0 md:h-auto">
@@ -397,7 +403,7 @@ function HomeHero() {
                       <button
                         type="button"
                         aria-label={`Gift ${activeGame.title}`}
-                        onClick={() => setGiftModalOpen(true)}
+                        onClick={() => setGiftTarget(activeGame)}
                         className="group/tip relative flex size-11 items-center justify-center rounded-lg bg-white/[0.14] text-white backdrop-blur-md transition hover:bg-white/[0.24]"
                       >
                         <Gift className="size-[18px]" />
@@ -426,7 +432,7 @@ function HomeHero() {
                         <button
                           type="button"
                           aria-label={`Gift ${activeGame.title}`}
-                          onClick={() => setGiftModalOpen(true)}
+                          onClick={() => setGiftTarget(activeGame)}
                           className="group/tip relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-white/[0.14] text-white backdrop-blur-md transition hover:bg-white/[0.24]"
                         >
                           <Gift className="size-[18px]" />
@@ -460,74 +466,12 @@ function HomeHero() {
               </div>
             </div>
 
-            {/* Small screen prev / next arrows */}
-            {count > 1 && (
-              <div className="absolute bottom-4 right-4 z-20 hidden items-center gap-2 sm:flex md:hidden">
-                <button
-                  type="button"
-                  aria-label="Previous game"
-                  onClick={goPrevious}
-                  className="flex size-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:bg-black/80"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next game"
-                  onClick={goNext}
-                  className="flex size-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:bg-black/80"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
-            )}
-
-            {/* Mobile progress dots */}
-            {count > 1 && (
-              <div className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-2 md:hidden">
-                {featuredGames.map((game, index) => {
-                  const active = index === activeIndex;
-
-                  return (
-                    <button
-                      key={game.id}
-                      type="button"
-                      aria-label={`Show ${game.title}`}
-                      onClick={() => goToIndex(index)}
-                      className="flex h-5 items-center"
-                    >
-                      <span
-                        className={[
-                          "relative block h-1 overflow-hidden rounded-full bg-white/25 transition-all duration-300",
-                          active ? "w-9" : "w-2",
-                        ].join(" ")}
-                      >
-                        {active && (
-                          <span
-                            key={`dot-${activeIndex}`}
-                            className="gz-hero-fill absolute inset-0 bg-white"
-                            style={{
-                              animationDuration: `${HERO_INTERVAL}ms`,
-                              animationPlayState: isPaused ? "paused" : "running",
-                              animationName: autoplay ? undefined : "none",
-                              transform: autoplay ? undefined : "scaleX(1)",
-                            }}
-                            onAnimationEnd={goNext}
-                          />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {/* =================================================
               RIGHT RAIL (compact Epic Games Store list)
               xl+      : vertical list beside the spotlight
               md → xl  : horizontal strip under the spotlight
-              phones   : dots inside the spotlight
           ================================================= */}
           {[
             {
@@ -577,7 +521,7 @@ function HomeHero() {
                           animationName: autoplay ? undefined : "none",
                           transform: autoplay ? undefined : "scaleX(1)",
                         }}
-                        onAnimationEnd={goNext}
+                        onAnimationEnd={handleDesktopAutoAdvance}
                       />
                     )}
 
@@ -611,16 +555,17 @@ function HomeHero() {
           ))}
         </div>
 
-        <GiftModal
-          open={giftModalOpen}
-          game={activeGame}
-          onClose={() => setGiftModalOpen(false)}
-          onSubmit={async (recipient) => {
-            await sendGameGift({ recipient, gameId: activeGame.id });
-            setGiftModalOpen(false);
-          }}
-        />
       </div>
+
+      <GiftModal
+        open={Boolean(giftTarget)}
+        game={giftTarget}
+        onClose={() => setGiftTarget(null)}
+        onSubmit={async (recipient) => {
+          await sendGameGift({ recipient, gameId: giftTarget.id });
+          setGiftTarget(null);
+        }}
+      />
     </section>
   );
 }

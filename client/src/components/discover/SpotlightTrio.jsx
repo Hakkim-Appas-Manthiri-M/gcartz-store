@@ -25,9 +25,7 @@ function SpotlightTrio({ games = [] }) {
 
     toggleWishlist({ ...game, id });
 
-    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist", {
-      icon: wishlisted ? "♡" : "♥",
-    });
+    toast.success(wishlisted ? "Removed from wishlist" : "Added to wishlist");
   };
 
   return (

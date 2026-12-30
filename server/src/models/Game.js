@@ -393,6 +393,30 @@ const gameSchema = new mongoose.Schema(
       default: undefined,
     },
 
+    includedNotice: {
+      type: new mongoose.Schema(
+        {
+          title: { type: String, default: "", trim: true, maxlength: 160 },
+          body: { type: String, default: "", trim: true, maxlength: 500 },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
+    aboutSections: {
+      type: [
+        new mongoose.Schema(
+          {
+            heading: { type: String, default: "", trim: true, maxlength: 120 },
+            body: { type: String, default: "", trim: true, maxlength: 1200 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+
     // ============================================================
     // GAME MEDIA
     // ============================================================

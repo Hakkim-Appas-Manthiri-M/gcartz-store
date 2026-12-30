@@ -68,7 +68,7 @@ const gameSeedData = [
       "https://image.api.playstation.com/vulcan/img/rnd/202011/1215/WyHa1BM3ISDVqYSEUMB9VZJs.png",
     logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/1174180/logo.png",
     mobileImage:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjFXYaNr-8VDcks1088jUqscqhAf3GY-dbemId1dcqWQ07o0vb0SQUilgI&s=10",
+      "https://i.redd.it/kaiu78gwnzn61.jpg",
     portraitImage:
       "https://image.api.playstation.com/cdn/UP1004/CUSA03041_00/Hpl5MtwQgOVF9vJqlfui6SDB5Jl4oBSq.png",
     platforms: ["PC", "Xbox"],
@@ -156,7 +156,7 @@ const gameSeedData = [
     accent: "amber",
     image:
       "https://image.api.playstation.com/vulcan/ap/rnd/202506/0421/3f7672a695a9487071b261cc7c0d55ad7c25ebb39c8dc3ec.png",
-    logoImage: "https://cdn1.epicgames.com/spt-assets/ec961a13750b4d1da6881b1ca0eaecab/007-first-light-logo-qbmkl.png?resize=1&w=480&h=270&quality=medium",
+    logoImage: "https://cdn1.epicgames.com/spt-assets/ec961a13750b4d1da6881b1ca0eaecab/007-first-light-logo-qbmkl.png",
     mobileImage:
       "https://www.rollingstone.com/wp-content/uploads/2025/06/007-first-light.jpg",
     portraitImage:
@@ -346,6 +346,8 @@ const gameSeedData = [
     rating: 4.7,
     image:
       "https://cdn1.epicgames.com/offer/b0cd075465c44f87be3b505ac04a2e46/GTAV_CHARM_Epic_FirstParty_PortraitFOB_1200x1600_R02_1200x1600-a5528b33df876e64f5dee728830c80a3",
+    logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/3240220/logo.png",
+    portraitImage: "",
     download: {
       downloadSize: 95.0,
       installSize: 120.0,
@@ -383,6 +385,8 @@ const gameSeedData = [
     rating: 4.2,
     image:
       "https://cdn1.epicgames.com/salesEvent/salesEvent/amogusportrait_1200x1600-66ad0e4d363e1c92f9f8aae67a96dd31",
+    logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/945360/logo.png",
+    portraitImage: "",
     download: {
       downloadSize: 1.0,
       installSize: 2.0,
@@ -419,6 +423,8 @@ const gameSeedData = [
     rating: 4.5,
     image:
       "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/990080/1adb0f634bdabb53eb3df99ca727d41d5d965a7d/page_bg_raw.jpg?t=1788224492",
+    mobileImage:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4rsUrl3kxrEg2K9rDF9ym8DF97R5J5YkcLF53SR9X4Q&s=10",
     logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/990080/logo.png",
     portraitImage: "https://cdn1.epicgames.com/offer/e97659b501af4e3981d5430dad170911/EGS_HogwartsLegacy_AvalancheSoftware_S2_1200x1600-bb9f789b6628ff2aa935f06f5e0f218a",
     download: {
@@ -457,6 +463,8 @@ const gameSeedData = [
     rating: 4.7,
     image:
       "https://image.api.playstation.com/vulcan/ap/rnd/202501/2717/42b3ee6b1b2094212231b0b0a82824f687fc5c4dc9bde31c.png",
+    logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/1551360/logo.png",
+    portraitImage: "",
     download: {
       downloadSize: 110.0,
       installSize: 130.0,
@@ -471,7 +479,7 @@ const gameSeedData = [
       trailerType: "youtube",
       trailer: "https://www.youtube.com/embed/W-SpP-Z0Uu8",
       trailerThumbnail:
-        "https://i.ytimg.com/vi/U3mEOHvSUyw/maxresdefault.jpg",
+        "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551360/capsule_616x353.jpg?t=1788546569",
       screenshots: [
         "https://www.topgear.com/sites/default/files/2025/05/Forza%20Horizon%205%2010.jpg",
         "https://www.topgear.com/sites/default/files/2025/05/Forza%20Horizon%205%201.jpg",

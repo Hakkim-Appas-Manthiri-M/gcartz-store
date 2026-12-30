@@ -1,5 +1,5 @@
 import {
-  Heart,
+  Bookmark,
   Home,
   Library,
   ShoppingBag,
@@ -26,7 +26,7 @@ const items = [
   {
     label: 'Wishlist',
     to: '/wishlist',
-    icon: Heart,
+    icon: Bookmark,
   },
   {
     label: 'Profile',

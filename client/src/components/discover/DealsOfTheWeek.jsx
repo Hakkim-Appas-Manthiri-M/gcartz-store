@@ -24,9 +24,7 @@ function DealsOfTheWeek({ games = [] }) {
 
     toggleWishlist({ ...game, id });
 
-    toast.success(saved ? "Removed from wishlist" : "Added to wishlist", {
-      icon: saved ? "♡" : "♥",
-    });
+    toast.success(saved ? "Removed from wishlist" : "Added to wishlist");
   };
 
   return (

@@ -31,7 +31,7 @@ function FreeGamesPanel({ game }) {
 
   return (
     <section>
-      <div className="rounded-2xl bg-gz-card p-4 sm:p-7">
+      <div className="overflow-hidden rounded-2xl bg-gz-card p-4 sm:p-7">
         <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
           <h2 className="gz-display flex items-center gap-3 text-[19px] font-bold text-white sm:text-2xl">
             <Gift className="size-5 sm:size-6" />
@@ -46,10 +46,13 @@ function FreeGamesPanel({ game }) {
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
+        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0">
           {/* Free now */}
           {game && (
-            <Link to={getGamePath(game)} className="group block min-w-0">
+            <Link
+              to={getGamePath(game)}
+              className="group block w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:min-w-0"
+            >
               <div className="overflow-hidden rounded-xl bg-black">
                 <div className="relative aspect-video w-full overflow-hidden">
                   <img
@@ -80,7 +83,7 @@ function FreeGamesPanel({ game }) {
           )}
 
           {/* Mystery game */}
-          <div className="min-w-0">
+          <div className="w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:min-w-0">
             <Link
               to="/free-games"
               className="group block overflow-hidden rounded-xl bg-black ring-1 ring-white/[0.08]"

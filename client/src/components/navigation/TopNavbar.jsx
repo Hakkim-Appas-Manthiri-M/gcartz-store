@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Bookmark,
   ChevronDown,
-  Heart,
   LogIn,
   LogOut,
   Menu,
@@ -572,7 +572,7 @@ function TopNavbar() {
                 lg:flex
               "
             >
-              <Heart className="size-[17px]" />
+              <Bookmark className="size-[17px]" />
 
               {wishlistCount > 0 && (
                 <span
@@ -629,10 +629,7 @@ function TopNavbar() {
               )}
             </Link>
 
-            {/* Notifications */}
-            {isAuthenticated && <NotificationBell />}
-
-            {/* Mobile search button */}
+            {/* Mobile search button (before Gift icon on mobile) */}
             {showGlobalSearch && (
               <button
                 type="button"
@@ -666,20 +663,23 @@ function TopNavbar() {
               </button>
             )}
 
-            {/* Profile / Authentication */}
+            {/* Notifications / Gift icon */}
+            {isAuthenticated && <NotificationBell />}
+
+            {/* Profile / Authentication (avatar badge hidden on mobile — lives in bottom nav & drawer) */}
             {authLoading ? (
               <div
                 className="
-                  ml-1 flex size-8
+                  ml-1 hidden size-8
                   items-center justify-center
                   rounded-full border border-white/[0.06]
-                bg-white/[0.025]"
+                  bg-white/[0.025] lg:flex"
                 aria-label="Loading account"
               >
                 <span className="size-3 animate-spin rounded-full border-2 border-white/20 border-t-brand-400" />
               </div>
             ) : isAuthenticated ? (
-              <div ref={accountMenuRef} className="relative ml-1 shrink-0">
+              <div ref={accountMenuRef} className="relative ml-1 hidden shrink-0 lg:block">
                 <button
                   type="button"
                   aria-label="Open account menu"
@@ -864,7 +864,7 @@ function TopNavbar() {
                             hover:text-white
                           "
                         >
-                          <Heart className="size-3.5" />
+                          <Bookmark className="size-3.5" />
                           Wishlist
                         </Link>
 
@@ -1107,7 +1107,7 @@ function TopNavbar() {
                   px-4 sm:px-6
                 "
               >
-                <p className="gz-display !text-[17px] font-extrabold uppercase tracking-[0.32em] text-white">
+                <p className="gz-display pl-4 !text-[17px] font-extrabold uppercase tracking-[0.2em] text-white">
                   Menu
                 </p>
 
@@ -1237,7 +1237,7 @@ function TopNavbar() {
                         hover:text-white
                       "
                     >
-                      <Heart className="size-4" />
+                      <Bookmark className="size-4" />
                       Wishlist
                       {wishlistCount > 0 && (
                         <span className="ml-auto rounded-full bg-brand-500 px-2 py-0.5 text-[8px] font-bold text-white">
@@ -1378,6 +1378,51 @@ function TopNavbar() {
                             {user?.name || "Account"}
                           </span>
                         </NavLink>
+
+                        <NavLink
+                          to="/orders"
+                          onClick={closeMobileMenu}
+                          className="
+                            mt-2 flex h-12
+                            items-center gap-3
+                            rounded-xl border
+                            border-white/[0.04]
+                            bg-white/[0.015]
+                            px-4 !text-[10px]
+                            font-bold uppercase
+                            tracking-[0.08em]
+                            text-slate-400
+                            transition
+                            hover:bg-white/[0.035]
+                            hover:text-white
+                          "
+                        >
+                          <Package className="size-4" />
+                          Orders
+                        </NavLink>
+
+                        {user?.role === "admin" && (
+                          <NavLink
+                            to="/admin"
+                            onClick={closeMobileMenu}
+                            className="
+                              mt-2 flex h-12
+                              items-center gap-3
+                              rounded-xl border
+                              border-brand-400/15
+                              bg-brand-500/[0.06]
+                              px-4 !text-[10px]
+                              font-bold uppercase
+                              tracking-[0.08em]
+                              text-brand-300
+                              transition
+                              hover:bg-brand-500/[0.12]
+                            "
+                          >
+                            <ShieldCheck className="size-4" />
+                            Admin panel
+                          </NavLink>
+                        )}
 
                         <button
                           type="button"
