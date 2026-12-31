@@ -8,6 +8,11 @@ const {
   getTopFreeToPlay,
   getExtrasPage,
   getHolidaySalePage,
+  getActiveFlashSale,
+  getAdminPromotions,
+  updateFlashSaleSchedule,
+  updateFreeSchedule,
+  updateGlobalSaleExpiry,
   getAddOnBySlug,
   getEditionBySlug,
   getGameById,
@@ -29,6 +34,13 @@ router.get("/free-games", getFreeGamesPage);
 router.get("/top-free-to-play", getTopFreeToPlay);
 router.get("/extras", getExtrasPage);
 router.get("/holiday-sale", getHolidaySalePage);
+router.get("/flash-sale", getActiveFlashSale);
+
+router.get("/admin/promotions", protect, adminOnly, getAdminPromotions);
+router.put("/admin/sale-expiry", protect, adminOnly, updateGlobalSaleExpiry);
+
+router.put("/:id/flash-sale", protect, adminOnly, updateFlashSaleSchedule);
+router.put("/:id/free-schedule", protect, adminOnly, updateFreeSchedule);
 
 router.get("/:id/add-ons/:addOnSlug", getAddOnBySlug);
 router.get("/:id/editions/:editionSlug", getEditionBySlug);

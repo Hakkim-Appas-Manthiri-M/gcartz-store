@@ -1263,10 +1263,12 @@ const DEFAULT_ABOUT_SECTIONS = {
   ],
 };
 
+const { applyEffectivePricing } = require("./pricing");
+
 function decorateGame(raw) {
   if (!raw) return null;
 
-  const game = typeof raw.toObject === "function" ? raw.toObject() : { ...raw };
+  const game = applyEffectivePricing(raw);
   const includedNotice = game.includedNotice?.title
     ? game.includedNotice
     : DEFAULT_INCLUDED_NOTICES[game.slug] || undefined;

@@ -6,6 +6,13 @@ const {
   decorateGame,
   buildExtrasList,
 } = require("../utils/catalogHelpers");
+const {
+  DEFAULT_SALE_ENDS_AT,
+  applyEffectivePricing,
+  getFlashSaleStatus,
+  getFreeScheduleStatus,
+  toDate,
+} = require("../utils/pricing");
 const { syncGameImagesToSeed } = require("../utils/syncSeedFile");
 
 /**
@@ -145,6 +152,8 @@ async function getDiscoverSections(req, res, next) {
       find(released, { lastPatchedAt: -1, createdAt: -1 }, 10),
     ]);
 
+    const mapPricing = (list = []) => list.map((game) => applyEffectivePricing(game));
+
     // Deals of the week: flagged games first, then biggest discounts
     const dealIds = new Set(dealsFlagged.map((game) => String(game._id)));
     const dealsOfTheWeek = [
@@ -170,25 +179,27 @@ async function getDiscoverSections(req, res, next) {
       )
       .slice(0, 5);
 
+    const activeFreeNow = freeNow ? applyEffectivePricing(freeNow) : null;
+
     res.status(200).json({
       success: true,
       sections: {
-        dealsOfTheWeek,
-        freeNow,
-        spotlight,
-        comingSoon,
-        topUpcomingWishlisted,
-        topNewReleases: newReleases,
-        topSellers,
-        topPlayerRated,
-        topFreeToPlay,
-        firstRun,
+        dealsOfTheWeek: mapPricing(dealsOfTheWeek),
+        freeNow: activeFreeNow && activeFreeNow.freeNow ? activeFreeNow : null,
+        spotlight: mapPricing(spotlight),
+        comingSoon: mapPricing(comingSoon),
+        topUpcomingWishlisted: mapPricing(topUpcomingWishlisted),
+        topNewReleases: mapPricing(newReleases),
+        topSellers: mapPricing(topSellers),
+        topPlayerRated: mapPricing(topPlayerRated),
+        topFreeToPlay: mapPricing(topFreeToPlay),
+        firstRun: mapPricing(firstRun),
         topAddOns,
-        mostPlayed,
-        topDemos,
-        biggestDiscounts,
-        mostPopular,
-        recentlyUpdated,
+        mostPlayed: mapPricing(mostPlayed),
+        topDemos: mapPricing(topDemos),
+        biggestDiscounts: mapPricing(biggestDiscounts),
+        mostPopular: mapPricing(mostPopular),
+        recentlyUpdated: mapPricing(recentlyUpdated),
       },
     });
   } catch (error) {
@@ -300,10 +311,11 @@ async function getGames(req, res, next) {
     ]);
 
     const totalPages = Math.ceil(totalGames / limit);
+    const pricedGames = games.map((game) => applyEffectivePricing(game));
 
     res.status(200).json({
       success: true,
-      count: games.length,
+      count: pricedGames.length,
       pagination: {
         page,
         limit,
@@ -312,7 +324,7 @@ async function getGames(req, res, next) {
         hasNextPage: page < totalPages,
         hasPreviousPage: page > 1,
       },
-      games,
+      games: pricedGames,
     });
   } catch (error) {
     next(error);
@@ -342,9 +354,11 @@ async function getGameById(req, res, next) {
       });
     }
 
+    const isRaw = req.query.raw === "1" || req.query.raw === "true";
+
     res.status(200).json({
       success: true,
-      game: decorateGame(game),
+      game: isRaw ? game : decorateGame(game),
     });
   } catch (error) {
     next(error);
@@ -362,12 +376,14 @@ async function getGameById(req, res, next) {
 async function getFreeGamesPage(req, res, next) {
   try {
     const select = "-systemRequirements -achievements";
-    const allGames = await Game.find({}).select(select).lean();
+    const allGames = (await Game.find({}).select(select).lean()).map((game) =>
+      applyEffectivePricing(game)
+    );
 
     // All data comes purely from MongoDB (no static/virtual fallback records)
     const freeNow =
       allGames
-        .filter((game) => game.freeNow)
+        .filter((game) => game.freeNow && game.freeStatus === "live")
         .sort((a, b) => (b.playerCount || 0) - (a.playerCount || 0))[0] || null;
     const f2p = allGames.filter(
       (game) =>
@@ -484,7 +500,7 @@ async function getExtrasPage(req, res, next) {
 async function getHolidaySalePage(req, res, next) {
   try {
     const select = "-systemRequirements -achievements";
-    const discounted = await Game.find({
+    const discountedRaw = await Game.find({
       comingSoon: { $ne: true },
       price: { $gt: 0 },
       discount: { $gt: 0 },
@@ -492,6 +508,11 @@ async function getHolidaySalePage(req, res, next) {
       .select(select)
       .sort({ discount: -1, salesCount: -1 })
       .lean();
+
+    const discounted = discountedRaw
+      .map((game) => applyEffectivePricing(game))
+      .filter((game) => Number(game.discount) > 0 && Number(game.discount) < 100 && Number(game.price) > 0)
+      .sort((a, b) => (b.discount || 0) - (a.discount || 0) || (b.salesCount || 0) - (a.salesCount || 0));
 
     const featured = [...discounted]
       .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
@@ -736,12 +757,267 @@ async function deleteGame(req, res, next) {
   }
 }
 
+/**
+ * GET /api/games/flash-sale
+ * Returns the currently active exclusive flash sale game (for the sidebar & timers).
+ */
+async function getActiveFlashSale(req, res, next) {
+  try {
+    const now = new Date();
+    const candidates = await Game.find({
+      "flashSale.active": true,
+      "flashSale.endsAt": { $gt: now },
+      comingSoon: { $ne: true },
+    })
+      .select("slug title genre contentType image portraitImage price originalPrice discount saleEndsAt flashSale freeNow")
+      .lean();
+
+    const live = candidates
+      .map((game) => applyEffectivePricing(game, now))
+      .filter((game) => game.isFlashSale)
+      .sort(
+        (a, b) =>
+          new Date(a.flashSaleEndsAt).getTime() - new Date(b.flashSaleEndsAt).getTime() ||
+          (b.flashSaleDiscount || 0) - (a.flashSaleDiscount || 0)
+      );
+
+    res.status(200).json({
+      success: true,
+      serverTime: now.toISOString(),
+      flashSale: live[0] || null,
+      upcomingCount: candidates.filter((g) => getFlashSaleStatus(g, now) === "scheduled").length,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/games/admin/promotions
+ * Returns all games with raw pricing + live statuses for Admin Flash Sales & Free Games pages.
+ */
+async function getAdminPromotions(req, res, next) {
+  try {
+    const now = new Date();
+    const games = await Game.find({})
+      .select("slug title genre contentType image portraitImage price originalPrice discount comingSoon freeNow freeFrom freeUntil saleEndsAt flashSale")
+      .sort({ title: 1 })
+      .lean();
+
+    const items = games.map((game) => ({
+      ...game,
+      flashSaleStatus: getFlashSaleStatus(game, now),
+      freeStatus: getFreeScheduleStatus(game, now),
+    }));
+
+    const saleExpiryDates = items
+      .filter((g) => Number(g.price) > 0 && Number(g.discount) > 0 && Number(g.discount) < 100 && !g.freeNow && g.saleEndsAt)
+      .map((g) => new Date(g.saleEndsAt).toISOString())
+      .sort();
+
+    res.status(200).json({
+      success: true,
+      serverTime: now.toISOString(),
+      defaultSaleEndsAt: saleExpiryDates[0] || DEFAULT_SALE_ENDS_AT.toISOString(),
+      games: items,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * PUT /api/games/:id/flash-sale
+ * Schedules, updates, or clears an exclusive flash sale without altering normal sale pricing.
+ */
+async function updateFlashSaleSchedule(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid game ID" });
+    }
+
+    const game = await Game.findById(id);
+    if (!game) {
+      return res.status(404).json({ success: false, message: "Game not found" });
+    }
+
+    const active = Boolean(req.body.active);
+    if (!active) {
+      game.flashSale = { active: false, discount: 0, startsAt: null, endsAt: null };
+      await game.save();
+      return res.status(200).json({
+        success: true,
+        message: `Removed ${game.title} from flash sales.`,
+        game,
+      });
+    }
+
+    const basePrice = Math.max(Number(game.originalPrice) || 0, Number(game.price) || 0);
+    if (basePrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Only paid games can be scheduled for a flash sale.",
+      });
+    }
+
+    const discount = Math.round(Number(req.body.discount));
+    if (!Number.isFinite(discount) || discount < 1 || discount > 99) {
+      return res.status(400).json({
+        success: false,
+        message: "Flash sale discount must be between 1% and 99%.",
+      });
+    }
+
+    const startsAt = toDate(req.body.startsAt) || new Date();
+    const endsAt = toDate(req.body.endsAt);
+
+    if (!endsAt) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid flash sale end date and time.",
+      });
+    }
+
+    if (endsAt <= startsAt) {
+      return res.status(400).json({
+        success: false,
+        message: "End time must be after the start time.",
+      });
+    }
+
+    game.flashSale = { active: true, discount, startsAt, endsAt };
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `${game.title} flash sale scheduled at -${discount}% off.`,
+      game,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * PUT /api/games/:id/free-schedule
+ * Schedules, updates, or clears a game's temporary free giveaway window.
+ */
+async function updateFreeSchedule(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid game ID" });
+    }
+
+    const game = await Game.findById(id);
+    if (!game) {
+      return res.status(404).json({ success: false, message: "Game not found" });
+    }
+
+    const freeNow = Boolean(req.body.freeNow);
+    if (!freeNow) {
+      const basePrice = Math.max(Number(game.originalPrice) || 0, Number(game.price) || 0);
+      game.freeNow = false;
+      game.freeFrom = null;
+      game.freeUntil = null;
+      if (basePrice > 0 && Number(game.price) === 0) {
+        game.price = basePrice;
+        game.originalPrice = 0;
+        game.discount = 0;
+      }
+      await game.save();
+      return res.status(200).json({
+        success: true,
+        message: `${game.title} removed from free games schedule.`,
+        game,
+      });
+    }
+
+    const freeFrom = toDate(req.body.freeFrom) || new Date();
+    const freeUntil = toDate(req.body.freeUntil);
+
+    if (!freeUntil) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid end date and time for the free giveaway.",
+      });
+    }
+
+    if (freeUntil <= freeFrom) {
+      return res.status(400).json({
+        success: false,
+        message: "End time must be after the start time.",
+      });
+    }
+
+    const basePrice = Math.max(Number(game.originalPrice) || 0, Number(game.price) || 0);
+    if (basePrice > 0) {
+      game.originalPrice = basePrice;
+    }
+
+    game.freeNow = true;
+    game.freeFrom = freeFrom;
+    game.freeUntil = freeUntil;
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `${game.title} scheduled in Free Games.`,
+      game,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * PUT /api/games/admin/sale-expiry
+ * Bulk-sets `saleEndsAt` across all currently discounted paid games.
+ */
+async function updateGlobalSaleExpiry(req, res, next) {
+  try {
+    const saleEndsAt = req.body.saleEndsAt ? toDate(req.body.saleEndsAt) : null;
+    if (req.body.saleEndsAt && !saleEndsAt) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid sale expiration date.",
+      });
+    }
+
+    const result = await Game.updateMany(
+      {
+        price: { $gt: 0 },
+        discount: { $gt: 0, $lt: 100 },
+        freeNow: { $ne: true },
+      },
+      { $set: { saleEndsAt } }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: saleEndsAt
+        ? `Updated sale expiration for ${result.modifiedCount} discounted games.`
+        : `Cleared sale expiration for ${result.modifiedCount} discounted games.`,
+      modifiedCount: result.modifiedCount,
+      saleEndsAt: saleEndsAt ? saleEndsAt.toISOString() : null,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getDiscoverSections,
   getFreeGamesPage,
   getTopFreeToPlay,
   getExtrasPage,
   getHolidaySalePage,
+  getActiveFlashSale,
+  getAdminPromotions,
+  updateFlashSaleSchedule,
+  updateFreeSchedule,
+  updateGlobalSaleExpiry,
   getAddOnBySlug,
   getEditionBySlug,
   createGame,

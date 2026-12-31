@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 
+import AdminNav from "../../components/admin/AdminNav";
 import { AdminButton, inputClass } from "../../components/admin/AdminUi";
 import PageContainer from "../../components/common/PageContainer";
 import { deleteGame, getAllGames } from "../../services/gameApi";
@@ -111,6 +112,8 @@ function AdminGames() {
             Add new game
           </Link>
         </div>
+
+        <AdminNav />
 
         {/* Filters */}
         <div className="mt-6 flex flex-wrap items-center gap-3">

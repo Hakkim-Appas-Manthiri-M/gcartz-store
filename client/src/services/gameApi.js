@@ -144,6 +144,10 @@ export async function getHolidaySalePage() {
   return applyCoverFallbacks(await request("/games/holiday-sale"));
 }
 
+export async function getActiveFlashSale() {
+  return applyCoverFallbacks(await request("/games/flash-sale"));
+}
+
 export async function getAddOnDetails(gameId, addOnSlug) {
   return applyCoverFallbacks(
     await request(
@@ -179,9 +183,34 @@ export async function getNewReleaseGames() {
 // Admin (the server only accepts these from an admin account)
 // ------------------------------------------------------------
 
-/** Raw game for the edit form (no placeholder artwork mixed in). */
+/** Raw game for the edit form (no placeholder artwork or flash override mixed in). */
 export async function getGameForEdit(gameId) {
-  return request(`/games/${gameId}`);
+  return request(`/games/${gameId}?raw=1`);
+}
+
+export async function getAdminPromotions() {
+  return request("/games/admin/promotions");
+}
+
+export async function updateFlashSaleSchedule(gameId, payload) {
+  return request(`/games/${gameId}/flash-sale`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateFreeSchedule(gameId, payload) {
+  return request(`/games/${gameId}/free-schedule`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateGlobalSaleExpiry(saleEndsAt) {
+  return request("/games/admin/sale-expiry", {
+    method: "PUT",
+    body: JSON.stringify({ saleEndsAt }),
+  });
 }
 
 export async function createGame(payload) {

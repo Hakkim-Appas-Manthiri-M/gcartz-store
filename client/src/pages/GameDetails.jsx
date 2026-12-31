@@ -26,6 +26,7 @@ import {
   Globe,
   Compass,
   Flame,
+  Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -741,9 +742,16 @@ function EditionsSection({
                     </span>
                   </div>
 
-                  {hasDiscount && (
+                  {hasDiscount && game.saleEndsAt && (
                     <p className="mt-1 !text-[11px] text-slate-500">
-                      Sale ends Jan 7, 2027 at 9:30 PM
+                      Sale ends{" "}
+                      {new Date(game.saleEndsAt).toLocaleString("en-IN", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </p>
                   )}
 
@@ -1494,22 +1502,50 @@ function GameDetails() {
           Coming Soon
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2.5">
-          {hasDiscount && (
-            <span className="gz-badge-discount rounded-md px-2 py-1 !text-[13px] font-extrabold">
-              -{discount}%
-            </span>
+        <div className="space-y-1.5">
+          {game.isFlashSale && game.flashSaleEndsAt && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-brand-400/25 bg-brand-500/15 px-2.5 py-1 !text-[11px] font-bold uppercase tracking-[0.08em] text-brand-300">
+              <Zap className="size-3.5 fill-current" />
+              Flash Sale · Ends{" "}
+              {new Date(game.flashSaleEndsAt).toLocaleString("en-IN", {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </div>
           )}
 
-          {hasDiscount && (
-            <span className="!text-[15px] text-slate-500 line-through">
-              {formatPrice(originalPrice)}
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {hasDiscount && (
+              <span className="gz-badge-discount rounded-md px-2 py-1 !text-[13px] font-extrabold">
+                -{discount}%
+              </span>
+            )}
 
-          <span className="gz-display text-2xl font-bold text-white">
-            {price > 0 ? formatPrice(price) : "Free"}
-          </span>
+            {hasDiscount && (
+              <span className="!text-[15px] text-slate-500 line-through">
+                {formatPrice(originalPrice)}
+              </span>
+            )}
+
+            <span className="gz-display text-2xl font-bold text-white">
+              {price > 0 ? formatPrice(price) : "Free"}
+            </span>
+          </div>
+
+          {!game.isFlashSale && hasDiscount && game.saleEndsAt && (
+            <p className="!text-[11px] text-slate-500">
+              Sale ends{" "}
+              {new Date(game.saleEndsAt).toLocaleString("en-IN", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </p>
+          )}
         </div>
       )}
 

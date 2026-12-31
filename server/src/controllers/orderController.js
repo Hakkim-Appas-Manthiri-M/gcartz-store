@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const Game = require("../models/Game");
 const GameOwnership = require("../models/GameOwnership");
+const { applyEffectivePricing } = require("../utils/pricing");
 
 // ==========================================
 // CREATE ORDER
@@ -102,15 +103,16 @@ const createOrder = async (req, res, next) => {
         });
       }
 
-      const game = gameMap.get(item.game.toString());
+      const rawGame = gameMap.get(item.game.toString());
 
-      if (!game) {
+      if (!rawGame) {
         return res.status(400).json({
           message:
             "One or more selected games could not be found.",
         });
       }
 
+      const game = applyEffectivePricing(rawGame);
       const price = Number(game.price || 0);
       const originalPrice = Number(game.originalPrice || 0);
 

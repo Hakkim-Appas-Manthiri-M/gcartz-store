@@ -23,6 +23,8 @@ import Orders from "../pages/Orders";
 import OrderDetails from "../pages/OrderDetails";
 import DemoPayment from "../pages/DemoPayment";
 import AdminRoute from "./AdminRoute";
+import AdminFlashSales from "../pages/admin/AdminFlashSales";
+import AdminFreeGames from "../pages/admin/AdminFreeGames";
 import AdminGameForm from "../pages/admin/AdminGameForm";
 import AdminGames from "../pages/admin/AdminGames";
 import ComingSoon from "../pages/ComingSoon";
@@ -136,6 +138,8 @@ function AppRoutes() {
         ========================== */}
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminGames />} />
+          <Route path="/admin/flash-sales" element={<AdminFlashSales />} />
+          <Route path="/admin/free-games" element={<AdminFreeGames />} />
           <Route path="/admin/games/new" element={<AdminGameForm />} />
           <Route path="/admin/games/:id/edit" element={<AdminGameForm />} />
         </Route>

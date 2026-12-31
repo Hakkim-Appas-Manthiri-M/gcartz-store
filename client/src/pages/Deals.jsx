@@ -30,7 +30,11 @@ function Deals() {
             ...game,
             id: game._id,
           }))
-          .filter((game) => Number(game.discount) > 0);
+          .filter((game) => {
+            const discount = Number(game.discount) || 0;
+            const price = Number(game.price) || 0;
+            return discount > 0 && discount < 100 && price > 0 && !game.freeNow;
+          });
 
         setGames(normalizedGames);
       } catch (err) {

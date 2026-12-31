@@ -227,12 +227,6 @@ const gameSchema = new mongoose.Schema(
     // typographic fallback until you set `image` (seed sets this automatically).
     artworkPending: { type: Boolean, default: false },
 
-    mobileImage: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
     // Transparent title-logo artwork (PNG/WebP), shown on the details page
     // and in the hero instead of plain text. Optional.
     logoImage: {
@@ -334,7 +328,30 @@ const gameSchema = new mongoose.Schema(
 
     // Temporarily free to claim (price is 0 while the promotion runs)
     freeNow: { type: Boolean, default: false },
-    freeUntil: { type: Date },
+    freeFrom: { type: Date, default: null },
+    freeUntil: { type: Date, default: null },
+
+    // Regular sale discount expiry (reverts to originalPrice when passed)
+    saleEndsAt: { type: Date, default: null },
+
+    // Exclusive limited-time flash sale (overrides regular sale price while active)
+    flashSale: {
+      type: new mongoose.Schema(
+        {
+          active: { type: Boolean, default: false },
+          discount: { type: Number, default: 0, min: 0, max: 99 },
+          startsAt: { type: Date, default: null },
+          endsAt: { type: Date, default: null },
+        },
+        { _id: false }
+      ),
+      default: () => ({
+        active: false,
+        discount: 0,
+        startsAt: null,
+        endsAt: null,
+      }),
+    },
 
     dealOfTheWeek: { type: Boolean, default: false },
     firstRun: { type: Boolean, default: false },
