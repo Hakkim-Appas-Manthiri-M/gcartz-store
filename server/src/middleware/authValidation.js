@@ -37,7 +37,21 @@ const loginValidation = [
     .withMessage("Password is required"),
 ];
 
+const updatePasswordValidation = [
+  body("currentPassword")
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Current password must be a valid string"),
+
+  body("newPassword")
+    .notEmpty()
+    .withMessage("New password is required")
+    .isLength({ min: 6 })
+    .withMessage("New password must be at least 6 characters"),
+];
+
 module.exports = {
   registerValidation,
   loginValidation,
+  updatePasswordValidation,
 };

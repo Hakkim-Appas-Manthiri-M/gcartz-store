@@ -6,16 +6,19 @@ const {
   googleLogin,
   logout,
   getCurrentUser,
+  updatePassword,
 } = require("../controllers/authController");
 
 const {
   registerValidation,
   loginValidation,
+  updatePasswordValidation,
 } = require("../middleware/authValidation");
 
 const validateRequest = require("../middleware/validationMiddleware");
 
 const {
+  protect,
   optionalAuth,
 } = require("../middleware/authMiddleware");
 
@@ -40,5 +43,13 @@ router.post("/google", googleLogin);
 router.post("/logout", logout);
 
 router.get("/me", optionalAuth, getCurrentUser);
+
+router.put(
+  "/password",
+  protect,
+  updatePasswordValidation,
+  validateRequest,
+  updatePassword
+);
 
 module.exports = router;

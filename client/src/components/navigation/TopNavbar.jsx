@@ -81,10 +81,11 @@ function SearchDropdown({
         overflow-hidden
         rounded-2xl
         border border-white/[0.08]
-        bg-[#1b1b22]/98
+        bg-[#1b1b22]
         shadow-2xl
         shadow-black/60
-        backdrop-blur-2xl
+        md:bg-[#1b1b22]/98
+        md:backdrop-blur-2xl
       "
     >
       <p className="px-5 pb-1 pt-4 !text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
@@ -106,7 +107,7 @@ function SearchDropdown({
         </div>
       ) : searchResults.length > 0 ? (
         <>
-          <div className="max-h-[460px] overflow-y-auto p-2">
+          <div className="max-h-[calc(100dvh-270px)] overflow-y-auto overscroll-contain p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:max-h-[460px] md:[scrollbar-width:thin] md:[&::-webkit-scrollbar]:block">
             {searchResults.slice(0, 5).map((game) => (
               <button
                 key={game.id}
@@ -213,10 +214,12 @@ function TopNavbar() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   // =========================
-  // LOCK BACKGROUND SCROLL
+  // LOCK BACKGROUND SCROLL (mobile menu or visible mobile search open)
   // =========================
   useEffect(() => {
-    if (mobileMenuOpen) {
+    const locked = mobileMenuOpen || (showGlobalSearch && mobileSearchOpen);
+
+    if (locked) {
       document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
       document.body.style.overscrollBehavior = "none";
@@ -231,7 +234,7 @@ function TopNavbar() {
       document.body.style.overflow = "";
       document.body.style.overscrollBehavior = "";
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, mobileSearchOpen, showGlobalSearch]);
 
   // =========================
   // CLOSE MOBILE MENU WITH ESC
@@ -386,6 +389,7 @@ function TopNavbar() {
   // =========================
   const openGame = (game) => {
     clearSearch();
+    setMobileSearchOpen(false);
     navigate(`/games/${game.slug}`);
   };
 
@@ -398,6 +402,7 @@ function TopNavbar() {
     if (!query) return;
 
     clearSearch();
+    setMobileSearchOpen(false);
     navigate(`/games?search=${encodeURIComponent(query)}`);
   };
 
@@ -410,6 +415,7 @@ function TopNavbar() {
 
   const openMobileMenu = () => {
     clearSearch();
+    setMobileSearchOpen(false);
     setMobileMenuOpen(true);
   };
 
@@ -1056,6 +1062,18 @@ function TopNavbar() {
           </motion.div>
         )}
       </header>
+
+      {/* Backdrop to block page scrolling behind mobile search */}
+      {showGlobalSearch && mobileSearchOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            clearSearch();
+            setMobileSearchOpen(false);
+          }}
+          className="fixed inset-0 z-[45] bg-black/55 backdrop-blur-[2px] md:hidden"
+        />
+      )}
 
       {/* =========================
           MOBILE FULLSCREEN MENU

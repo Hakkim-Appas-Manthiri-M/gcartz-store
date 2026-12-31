@@ -5,7 +5,6 @@
    Change the whole accent colour of the store from this block.
    ============================================================ */
 @theme {
-  --color-brand-50: #eff7ff;
   --color-brand-200: #bfe0ff;
   --color-brand-300: #8fc9ff;
   --color-brand-400: #52a9ff;
@@ -30,6 +29,7 @@
     'Segoe UI',
     sans-serif;
 
+  color-scheme: dark;
   color: #f8fafc;
   background: #101014;
 
@@ -109,24 +109,32 @@ video {
   outline-offset: 3px;
 }
 
-/* Scrollbar */
+/* Scrollbar (sleek blue pill without up/down arrow buttons) */
 
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
+@layer base {
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
 
-::-webkit-scrollbar-track {
-  background: #101014;
-}
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 
-::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(0,116,228, 0.4);
-}
+  ::-webkit-scrollbar-track {
+    background: #101014;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(26,140,255, 0.7);
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(0, 116, 228, 0.5);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(26, 140, 255, 0.78);
+  }
 }
 
 /* GCARTZ utility surfaces */

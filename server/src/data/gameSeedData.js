@@ -1211,7 +1211,8 @@ const gameSeedData = [
     discount: 0,
     rating: 0,
     reviews: "",
-    image: "",
+    image: "https://cdn1.epicgames.com/spt-assets/d0e3b7c3690c485ca7a435d298262ab2/strange-antiquities-1ozyj.png",
+    logoImage: "https://cdn.cloudflare.steamstatic.com/steam/apps/2885870/logo.png",
     portraitImage: "",
     platforms: ["PC"],
     featured: false,
@@ -1223,7 +1224,7 @@ const gameSeedData = [
     media: {
       trailerType: "mp4",
       trailer: "",
-      trailerThumbnail: "",
+      trailerThumbnail: "https://cdn1.epicgames.com/spt-assets/d0e3b7c3690c485ca7a435d298262ab2/strange-antiquities-1kl5s.png",
       screenshots: [],
     },
   },

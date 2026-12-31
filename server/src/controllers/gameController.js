@@ -55,6 +55,12 @@ function normalizeGameBody(input = {}, { isCreate = false } = {}) {
     }
   }
 
+  // Once an admin explicitly saves the editions field (even as an empty array),
+  // stop regenerating default Standard/Deluxe/Ultimate editions.
+  if (Array.isArray(body.editions)) {
+    body.editionsCustomized = true;
+  }
+
   return body;
 }
 

@@ -388,6 +388,13 @@ const gameSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Set true once editions have been explicitly managed in Admin so deleting
+    // all editions keeps the list empty instead of regenerating defaults.
+    editionsCustomized: {
+      type: Boolean,
+      default: false,
+    },
+
     ageRating: {
       type: ageRatingSchema,
       default: undefined,

@@ -53,3 +53,16 @@ export async function getCurrentUser() {
 
   return parseResponse(response);
 }
+
+export async function updatePassword(payload) {
+  const response = await fetch(`${API_URL}/auth/password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(payload),
+  });
+
+  return parseResponse(response);
+}

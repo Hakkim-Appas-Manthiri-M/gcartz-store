@@ -1001,6 +1001,11 @@ function buildDefaultEditions(game = {}) {
     });
   }
 
+  // Respect explicit admin deletion of all editions
+  if (game.editionsCustomized) {
+    return [];
+  }
+
   const basePrice = Number(game.price) || 0;
   const baseOriginal = Number(game.originalPrice) || basePrice;
   const baseDiscount = Number(game.discount) || 0;

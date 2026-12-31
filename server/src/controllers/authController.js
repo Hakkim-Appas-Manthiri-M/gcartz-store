@@ -29,6 +29,9 @@ function formatUser(user) {
     email: user.email,
     avatar: user.avatar,
     role: user.role,
+    hasPassword: Boolean(user.password),
+    hasGoogle: Boolean(user.googleId),
+    createdAt: user.createdAt,
   };
 }
 
@@ -40,9 +43,17 @@ async function register(req, res, next) {
 
     const existingUser = await User.findOne({
       email: normalizedEmail,
-    });
+    }).select("+password");
 
     if (existingUser) {
+      if (existingUser.googleId && !existingUser.password) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "This email is already linked to Google Sign-In. Sign in with Google, then set a password in your Profile.",
+        });
+      }
+
       return res.status(409).json({
         success: false,
         message: "Email already registered. Please log in.",
@@ -79,7 +90,23 @@ async function login(req, res, next) {
       email: normalizedEmail,
     }).select("+password");
 
-    if (!user || !user.password) {
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
+    if (!user.password && user.googleId) {
+      return res.status(401).json({
+        success: false,
+        code: "GOOGLE_ACCOUNT_NO_PASSWORD",
+        message:
+          "This account uses Google Sign-In and doesn't have a password yet. Sign in with Google, then set a password in your Profile.",
+      });
+    }
+
+    if (!user.password) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
@@ -167,7 +194,7 @@ async function googleLogin(req, res, next) {
 
     let user = await User.findOne({
       googleId,
-    });
+    }).select("+password");
 
     if (user) {
       const token = generateToken(user._id);
@@ -183,7 +210,7 @@ async function googleLogin(req, res, next) {
 
     user = await User.findOne({
       email: normalizedEmail,
-    });
+    }).select("+password");
 
     if (user) {
       user.googleId = googleId;
@@ -263,7 +290,7 @@ async function getCurrentUser(req, res, next) {
   }
 
   try {
-    const user = await User.findById(req.user.userId);
+    const user = await User.findById(req.user.userId).select("+password");
 
     if (!user) {
       return res.status(404).json({
@@ -281,10 +308,59 @@ async function getCurrentUser(req, res, next) {
   }
 }
 
+async function updatePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    const user = await User.findById(req.user.userId).select("+password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const hadPassword = Boolean(user.password);
+
+    if (hadPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Current password is required",
+        });
+      }
+
+      const isCurrentValid = await user.comparePassword(currentPassword);
+
+      if (!isCurrentValid) {
+        return res.status(401).json({
+          success: false,
+          message: "Current password is incorrect",
+        });
+      }
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: hadPassword
+        ? "Password updated successfully."
+        : "Password set successfully. You can now sign in with your email and password too.",
+      user: formatUser(user),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   register,
   login,
   googleLogin,
   logout,
   getCurrentUser,
+  updatePassword,
 };

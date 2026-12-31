@@ -575,20 +575,17 @@ function toSlug(value = "") {
 }
 
 function AddOnsSection({ addOns = [], gameSlug }) {
+  if (!addOns.length) return null;
+
   return (
     <section id="add-ons" className="scroll-mt-24">
       <SectionTitle
         title="Add-Ons"
         icon={Package}
-        meta={addOns.length > 0 ? `${addOns.length} available` : undefined}
+        meta={`${addOns.length} available`}
       />
 
-      {addOns.length === 0 ? (
-        <div className="rounded-xl bg-gz-card p-6 !text-[14px] text-slate-400">
-          No add-ons are available for this game yet.
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
           {addOns.map((item) => {
             const price = Number(item.price) || 0;
             const originalPrice = Number(item.originalPrice) || 0;
@@ -649,7 +646,6 @@ function AddOnsSection({ addOns = [], gameSlug }) {
             );
           })}
         </div>
-      )}
     </section>
   );
 }
@@ -1104,14 +1100,55 @@ function GameDetails() {
 
   const mediaData = game?.media;
 
-  const screenshots =
-    mediaData?.screenshots?.length > 0
-      ? mediaData.screenshots
-      : game
-        ? [game.image]
-        : [];
+  const trailer = mediaData?.trailer || "";
+  const trailerUrl = typeof trailer === "string" ? trailer : trailer?.url || "";
 
-  const isTrailerActive = activeMedia === 0;
+  const trailerType =
+    mediaData?.trailerType ||
+    (trailerUrl.includes("youtube.com") || trailerUrl.includes("youtu.be")
+      ? "youtube"
+      : "mp4");
+
+  const youtubeVideoId =
+    trailerType === "youtube" ? getYouTubeVideoId(trailerUrl) : "";
+
+  const hasTrailer = Boolean(trailerUrl);
+
+  const mediaItems = [];
+  const seenMediaUrls = new Set();
+
+  const pushUniqueImage = (src) => {
+    const clean = typeof src === "string" ? src.trim() : "";
+    if (!clean || seenMediaUrls.has(clean)) return;
+    seenMediaUrls.add(clean);
+    mediaItems.push({
+      type: "image",
+      src: clean,
+      label: "Screenshot",
+    });
+  };
+
+  if (hasTrailer) {
+    mediaItems.push({
+      type: "trailer",
+      url: trailerUrl,
+      thumbnail: mediaData?.trailerThumbnail || game?.image || "",
+      label: "Official Trailer",
+    });
+  } else if (mediaData?.trailerThumbnail) {
+    pushUniqueImage(mediaData.trailerThumbnail);
+  }
+
+  if (Array.isArray(mediaData?.screenshots)) {
+    mediaData.screenshots.forEach(pushUniqueImage);
+  }
+
+  if (mediaItems.length === 0 && game?.image) {
+    pushUniqueImage(game.image);
+  }
+
+  const activeItem = mediaItems[activeMedia] || mediaItems[0] || null;
+  const isTrailerActive = activeItem?.type === "trailer";
 
   /* ---------------------------------------------------------
      Load game
@@ -1155,20 +1192,6 @@ function GameDetails() {
       cancelled = true;
     };
   }, [gameId]);
-
-  const trailer = mediaData?.trailer || "";
-  const trailerUrl = typeof trailer === "string" ? trailer : trailer?.url || "";
-
-  const trailerType =
-    mediaData?.trailerType ||
-    (trailerUrl.includes("youtube.com") || trailerUrl.includes("youtu.be")
-      ? "youtube"
-      : "mp4");
-
-  const youtubeVideoId =
-    trailerType === "youtube" ? getYouTubeVideoId(trailerUrl) : "";
-
-  const hasTrailer = Boolean(trailerUrl);
 
   /* ---------------------------------------------------------
      YouTube IFrame Player API
@@ -1290,7 +1313,7 @@ function GameDetails() {
 
   // Pause the trailer whenever a screenshot is selected
   useEffect(() => {
-    if (activeMedia === 0) return;
+    if (isTrailerActive) return;
 
     videoRef.current?.pause();
 
@@ -1301,7 +1324,7 @@ function GameDetails() {
         // Ignore player state errors.
       }
     }
-  }, [activeMedia]);
+  }, [isTrailerActive]);
 
   /* ---------------------------------------------------------
      States
@@ -1347,7 +1370,9 @@ function GameDetails() {
   const discount = Number(game.discount) || 0;
   const hasDiscount = discount > 0 && originalPrice > price;
 
-  const mediaCount = screenshots.length + 1;
+  const mediaCount = mediaItems.length;
+  const safeActiveIndex =
+    mediaCount > 0 ? Math.min(activeMedia, mediaCount - 1) : 0;
   const platforms = game.platforms?.length ? game.platforms : ["PC"];
 
   const downloadSize = formatSize(game.download?.downloadSize);
@@ -1607,12 +1632,18 @@ function GameDetails() {
         <InfoRow label="Version">{game.download?.version}</InfoRow>
       </dl>
 
-      <a
-        href="#editions"
-        className="flex h-10 w-full items-center justify-center rounded-lg border border-white/10 !text-[12px] font-semibold text-[#26bbff] transition hover:border-white/25 hover:bg-white/[0.04]"
-      >
-        See All Editions and Add-Ons ↓
-      </a>
+      {(game.editions?.length > 0 || game.addOns?.length > 0) && (
+        <a
+          href={game.editions?.length > 0 ? "#editions" : "#add-ons"}
+          className="flex h-10 w-full items-center justify-center rounded-lg border border-white/10 !text-[12px] font-semibold text-[#26bbff] transition hover:border-white/25 hover:bg-white/[0.04]"
+        >
+          {game.editions?.length > 0 && game.addOns?.length > 0
+            ? "See All Editions and Add-Ons ↓"
+            : game.editions?.length > 0
+              ? "See All Editions ↓"
+              : "See All Add-Ons ↓"}
+        </a>
+      )}
 
       <ShareReportRow label={game.title} />
     </div>
@@ -1765,11 +1796,11 @@ function GameDetails() {
               ) : (
                 <img
                   src={
-                    isTrailerActive
-                      ? game.image
-                      : screenshots[activeMedia - 1]
+                    activeItem?.src ||
+                    mediaData?.trailerThumbnail ||
+                    game.image
                   }
-                  alt={`${game.title} screenshot ${activeMedia}`}
+                  alt={`${game.title} screenshot ${safeActiveIndex + 1}`}
                   className="aspect-video w-full object-cover"
                 />
               )}
@@ -1777,7 +1808,7 @@ function GameDetails() {
               {/* Label (hidden while trailer is actively playing) */}
               {!(isTrailerActive && hasTrailer && isPlaying) && (
                 <div className="pointer-events-none absolute left-3 top-3 z-30 rounded-md bg-black/60 px-2.5 py-1.5 !text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur-md">
-                  {isTrailerActive && hasTrailer ? "Official Trailer" : "Screenshot"}
+                  {activeItem?.label || "Screenshot"}
                 </div>
               )}
 
@@ -1806,97 +1837,100 @@ function GameDetails() {
 
               {/* Counter */}
               <div className="absolute bottom-3 right-3 z-30 rounded-md bg-black/60 px-2 py-1 !text-[11px] font-bold text-slate-200 backdrop-blur-md">
-                {activeMedia + 1} / {mediaCount}
+                {safeActiveIndex + 1} / {mediaCount}
               </div>
             </div>
 
             {/* Thumbnails (arrows sit outside the strip; padding prevents ring clipping) */}
-            <div className="mt-4 flex items-center gap-2.5 sm:mt-5">
-              {mediaCount > 4 && (
-                <button
-                  type="button"
-                  onClick={() => scrollThumbnails(-1)}
-                  aria-label="Scroll thumbnails left"
-                  className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
+            {mediaCount > 1 && (
+              <div className="mt-4 flex items-center gap-2.5 sm:mt-5">
+                {mediaCount > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollThumbnails(-1)}
+                    aria-label="Scroll thumbnails left"
+                    className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                )}
+
+                <div
+                  ref={thumbnailContainerRef}
+                  className="flex min-w-0 flex-1 gap-2.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
-                  <ChevronLeft className="size-4" />
-                </button>
-              )}
+                  {mediaItems.map((item, index) => {
+                    const isActive = safeActiveIndex === index;
 
-              <div
-                ref={thumbnailContainerRef}
-                className="flex min-w-0 flex-1 gap-2.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {/* Trailer */}
-                <button
-                  type="button"
-                  onClick={() => setActiveMedia(0)}
-                  aria-label="Show trailer"
-                  className={[
-                    "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
-                    "transition-all duration-200",
-                    isTrailerActive
-                      ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
-                      : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
-                  ].join(" ")}
-                >
-                  <div className="relative aspect-video">
-                    <img
-                      src={mediaData?.trailerThumbnail || game.image}
-                      alt={`${game.title} trailer preview`}
-                      className="h-full w-full object-cover"
-                    />
+                    if (item.type === "trailer") {
+                      return (
+                        <button
+                          key={`trailer-${item.url}`}
+                          type="button"
+                          onClick={() => setActiveMedia(index)}
+                          aria-label="Show trailer"
+                          className={[
+                            "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
+                            "transition-all duration-200",
+                            isActive
+                              ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
+                              : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
+                          ].join(" ")}
+                        >
+                          <div className="relative aspect-video">
+                            <img
+                              src={item.thumbnail}
+                              alt={`${game.title} trailer preview`}
+                              className="h-full w-full object-cover"
+                            />
 
-                    {hasTrailer && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-                        <span className="flex size-8 items-center justify-center rounded-full bg-white/90 text-black">
-                          <Play className="ml-0.5 size-3.5 fill-current" />
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </button>
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+                              <span className="flex size-8 items-center justify-center rounded-full bg-white/90 text-black">
+                                <Play className="ml-0.5 size-3.5 fill-current" />
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    }
 
-                {/* Screenshots */}
-                {screenshots.map((image, index) => {
-                  const mediaIndex = index + 1;
+                    return (
+                      <button
+                        key={`${item.src}-${index}`}
+                        type="button"
+                        onClick={() => setActiveMedia(index)}
+                        aria-label={`Show screenshot ${index + 1}`}
+                        className={[
+                          "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
+                          "transition-all duration-200",
+                          isActive
+                            ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
+                            : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
+                        ].join(" ")}
+                      >
+                        <img
+                          src={item.src}
+                          alt={`${game.title} screenshot ${index + 1}`}
+                          loading="lazy"
+                          className="aspect-video h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  return (
-                    <button
-                      key={`${image}-${index}`}
-                      type="button"
-                      onClick={() => setActiveMedia(mediaIndex)}
-                      aria-label={`Show screenshot ${index + 1}`}
-                      className={[
-                        "group relative w-[120px] min-w-[120px] shrink-0 overflow-hidden rounded-lg sm:w-[144px] sm:min-w-[144px]",
-                        "transition-all duration-200",
-                        activeMedia === mediaIndex
-                          ? "ring-2 ring-white ring-offset-2 ring-offset-[#101014]"
-                          : "opacity-60 ring-1 ring-white/10 hover:opacity-100",
-                      ].join(" ")}
-                    >
-                      <img
-                        src={image}
-                        alt={`${game.title} screenshot ${index + 1}`}
-                        loading="lazy"
-                        className="aspect-video h-full w-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
+                {mediaCount > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollThumbnails(1)}
+                    aria-label="Scroll thumbnails right"
+                    className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                )}
               </div>
-
-              {mediaCount > 4 && (
-                <button
-                  type="button"
-                  onClick={() => scrollThumbnails(1)}
-                  aria-label="Scroll thumbnails right"
-                  className="hidden size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition hover:bg-white/[0.16] hover:text-white lg:flex"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              )}
-            </div>
+            )}
           </div>
 
           {/* =================================================

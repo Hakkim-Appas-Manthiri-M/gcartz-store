@@ -87,9 +87,10 @@ function Login() {
         replace: true,
       });
     } catch (requestError) {
-      toast.error(
-        requestError.message || "Unable to sign in. Please try again.",
-      );
+      const message =
+        requestError.message || "Unable to sign in. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
